@@ -223,6 +223,7 @@ const TOOLS = {
         if (args && args.kindStyle) next.kindStyle = Object.assign({}, cur.kindStyle, args.kindStyle);
         if (args && args.gradient) next.gradient = Object.assign({}, cur.gradient, args.gradient);
         if (args && args.styleExcept) next.styleExcept = Object.assign({}, cur.styleExcept, args.styleExcept);
+        if (args && args.glossary) next.glossary = Object.assign({}, cur.glossary, args.glossary);
         const saved = saveRules(next);
         const { unknown } = resolveTags(loadLib(), saved.allowedTags);
         return Object.assign({ saved: true }, saved, unknown.length ? { warning: 'No tag matches: ' + unknown.join(', ') } : {});
@@ -568,6 +569,12 @@ const TOOLS = {
         // the record itself is kept, not its index: other calls can change the list during the awaits below
         const rec = placed.find(p => p.itemId === id);
         if (!rec) throw new Error('Only clips placed through automation this session can be removed (see list_placed).');
+        // the caption's glossary line ("(Financial Adviser)") goes with it
+        let glossRemoved = 0;
+        for (const gid of (rec.glossItemIds || [])) {
+            if (!placed.some(p => p.itemId === gid)) continue;
+            try { if ((await TOOLS.remove_placed({ itemId: gid })).removed) glossRemoved++; } catch (e) { /* already gone */ }
+        }
         const forget = () => { const k = placed.indexOf(rec); if (k >= 0) placed.splice(k, 1); };
         await waitFree(10000);
         const { tl } = await currentTimeline();
@@ -597,7 +604,7 @@ const TOOLS = {
                 try { restored += (await setSubtitlesEnabled(tl, { start: s.start, end: s.end, track: s.track }, true)).length; } catch (e) { /* ignore */ }
             }
         }
-        return { removed: !!ok, subtitle: rec.subtitle, preset: rec.preset, soundClipsRemoved: soundsRemoved, subtitleClipsReEnabled: restored, glassRemoved: glassRemoved || undefined };
+        return { removed: !!ok, subtitle: rec.subtitle, preset: rec.preset, soundClipsRemoved: soundsRemoved, subtitleClipsReEnabled: restored, glassRemoved: glassRemoved || undefined, glossaryLinesRemoved: glossRemoved || undefined };
     }
 };
 

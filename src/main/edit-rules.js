@@ -17,6 +17,7 @@ const fs = require('fs');
 
 const LAYOUT = require('./layout');
 const { fileCache } = require('./cache');
+const { cleanGlossary } = require('./glossary');
 
 // edit-rules.json is read by every placement and most MCP tools: the parsed file is kept per file version (cache.js),
 // and cleaned on every call (the defaults it falls back to can change, e.g. the default layout).
@@ -60,6 +61,9 @@ function defaultRules() {
         rows: { gap: null, justify: null },
         sound: true,               // place the presets' sound effects
         notes: '',                  // free-text editing rules Claude reads before editing
+        // acronym sub-captions (glossary.js): a placed caption with a term (FA) gets a small "(Financial Adviser)" line
+        // under it, always (mandatory while enabled). presetId null = Blur In Fade; size = share of the caption's size
+        glossary: cleanGlossary(null),
         // Safe-zone layout read from a reference image (see layout.js): safe bands, named guides, zones to keep clear.
         // fit: keep the estimated text box inside it; widthFactor calibrates the text width estimate.
         // Default: the built-in social-media 9:16 safe zone (used on vertical timelines only). null = no layout.
@@ -120,6 +124,7 @@ function cleanRules(r) {
         rows: cleanRows(r.rows),
         sound: r.sound !== false,
         notes: String(r.notes || '').slice(0, 4000),
+        glossary: cleanGlossary(r.glossary),
         layout: r.layout === undefined ? d.layout : cleanLayout(r.layout)
     };
 }

@@ -19,6 +19,7 @@ const { getSubtitles } = require('./resolve');
 const LAYOUT = require('./layout');
 const { boxListFor, defaultSplit, estimateLines, layoutFor, passes, resolveTags, sizedDesign } = require('./auto-plan');
 const { currentTimeline, placed, subtitleAt, waitFree } = require('./auto-session');
+const { findGlossTerms, glossText, glossY } = require('./glossary');
 
 // Places one preset on one subtitle, with the rules enforced.
 async function place(args) {
@@ -28,7 +29,7 @@ async function place(args) {
     const a = lib.animations.find(x => x.id === args.presetId) || lib.animations.find(x => x.name === args.presetId);
     if (!a) throw new Error('Unknown preset ' + args.presetId + '. Use list_presets.');
     const { ids } = resolveTags(lib, rules.allowedTags);
-    if (rules.allowedTags.length && !passes(a, ids, rules.tagMatch)) {
+    if (rules.allowedTags.length && !args._gloss && !passes(a, ids, rules.tagMatch)) {
         throw new Error('"' + a.name + '" is not allowed by the rules (allowed tags: ' + rules.allowedTags.join(' ') + ').');
     }
     await waitFree(10000);
@@ -172,6 +173,21 @@ async function place(args) {
         if (Math.abs(posY) <= 1) posY = 0;
     }
 
+    // where the caption ends up and how tall it is (for its glossary line): centre y 0..1 from the top, height 0..1
+    let capX = 0.5, capY = null, capH = null, capSize = null;
+    {
+        const ref = nodes.filter(n => !n.nested);
+        const cx = ref.length ? ref.reduce((s, n) => s + (n.cx || 0.5), 0) / ref.length : 0.5;
+        const cy = ref.length ? ref.reduce((s, n) => s + (n.cy || 0.5), 0) / ref.length : 0.5;
+        capX = cx + (Math.abs(posX) > 1 ? posX / meta.width : 0);
+        capY = 1 - (cy + (Math.abs(posY) > 1 ? posY / meta.height : 0));
+        const est = estimateLines(nodes, isMT, text, parts, textDesign, textSize, maxSize);
+        if (est && est.length) {
+            capH = LAYOUT.estimateTextBox(est, meta.width, meta.height, lineSpacing || (textDesign && textDesign.lineSpacing) || 1, L ? L.fit.widthFactor : 0.6).h;
+            capSize = Math.max(...est.map(l => l.size));
+        }
+    }
+
     const sizing = { textSize, maxSize, lineSpacing };
     if (!isMT && (textSize !== 1 || sizing.maxSize || sizing.lineSpacing)) {
         if (textDesign && Number(textDesign.size) > 0) {
@@ -306,6 +322,18 @@ async function place(args) {
         }
         rec.effects = fxDone;
     }
+    // glossary: a term in the caption (FA) gets a small "(Financial Adviser)" line under it, same timing (mandatory)
+    let gloss;
+    if (!args._measure && !args._gloss) {
+        const hits = findGlossTerms(text, rules.glossary);
+        if (hits.length) {
+            try {
+                gloss = await placeGloss({ args, rules, lib, meta, L, P, hits, clipStart, holdEnd, capX, capY, capH, capSize, mainTrack: res.videoTrack });
+                rec.glossItemIds = [gloss.itemId];
+                notes.push('glossary line "' + gloss.text + '" placed ' + gloss.where + ' the caption (' + gloss.videoTrack + ')');
+            } catch (e) { notes.push('glossary line for ' + hits.map(h => h.term).join(', ') + ' NOT placed: ' + e.message); }
+        }
+    }
     // the real Inspector values, read by the helper (sizes / fonts only): callers must not script the comp themselves
     let inspector;
     if (!args._measure) {
@@ -315,10 +343,42 @@ async function place(args) {
     return {
         inspector,
         placed: true, itemId: res.itemId, preset: a.name, subtitle: sub.index, text, parts: parts || undefined,
+        glossary: gloss ? { itemId: gloss.itemId, text: gloss.text, terms: gloss.terms, videoTrack: gloss.videoTrack } : undefined,
         effects: fxDone.length ? fxDone : undefined,
         videoTrack: 'V' + res.videoTrack, audioTrack: res.audioTrack ? 'A' + res.audioTrack : null,
         subtitleClipsDisabled: (res.subtitlesDisabled || []).map(s => s.text),
         start: res.start, frames: res.frames, holdUntil: held || undefined, position: { posX, posY }, textSize,
         notes: notes.concat(res.trackNotes || []), warnings: res.warnings || []
     };
+}
+
+// The small glossary line under a caption: its own Text+ clip with the caption's start / end, no sound, the subtitle
+// left as it is (the caption already turned it off), sized as a share of the caption's text and kept in the safe area.
+async function placeGloss(o) {
+    const { args, rules, lib, meta, L, P, hits, clipStart, holdEnd, capY, capH, capSize, mainTrack } = o;
+    const g = rules.glossary;
+    const want = g.presetId;
+    let ga = want ? (lib.animations.find(x => x.id === want) || lib.animations.find(x => x.name === want)) : null;
+    if (want && !ga) throw new Error('glossary preset ' + want + ' not found');
+    const textPlus = (x) => {
+        const f = path.join(ANIM_DIR, x.file);
+        return fs.existsSync(f) && !nodesWithDesign(f).some(n => n.kind === 'multitext');
+    };
+    if (!ga) ga = lib.animations.find(x => x.name === 'Blur In Fade') || lib.animations.find(textPlus);
+    if (!ga) throw new Error('no Text+ preset for the glossary line');
+    const gPath = path.join(ANIM_DIR, ga.file);
+    const gDesign = parseTextStyle(fs.existsSync(gPath) ? gPath : null, ga.textDesign) || {};
+    const base = Number(gDesign.size) || 0.08;
+    const lineSize = (capSize || base) * g.size;
+    const textSize = Math.max(0.2, Math.min(3, Math.round(lineSize / base * 1000) / 1000));
+    const lineH = lineSize * meta.width * 1.15 / meta.height;
+    const top = L ? 0.02 : P.safeTop, bottom = L ? 0.98 : P.safeBottom;
+    const pos = glossY(capY, capH || lineH * 2, lineH, g.gap, top, bottom);
+    const text = glossText(hits);
+    const sub = { subtitle: args.subtitle, presetId: ga.id, text, x: Math.max(0.05, Math.min(0.95, o.capX)), y: pos.y, fit: false, textSize, sound: false,
+        keepSubtitle: true, startFrame: clipStart, endFrame: holdEnd, _gloss: true };
+    if (rules.track.mode === 'fixed' && mainTrack) sub.track = mainTrack + 1;
+    if (args.trackRange) sub.trackRange = args.trackRange;
+    const r = await place(sub);
+    return { itemId: r.itemId, text, terms: hits.map(h => h.term), where: pos.where, videoTrack: r.videoTrack };
 }

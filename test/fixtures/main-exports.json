@@ -352,6 +352,13 @@
     "parseTextStyle:function",
     "presetText:function"
   ],
+  "glossary.js": [
+    "DEFAULT_GLOSSARY:object",
+    "cleanGlossary:function",
+    "findGlossTerms:function",
+    "glossText:function",
+    "glossY:function"
+  ],
   "ipc.js": [
     "registerIpcHandlers:function"
   ],

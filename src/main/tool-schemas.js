@@ -96,7 +96,18 @@ const TOOLS = [
             highlight: { type: 'object', properties: { auto: { type: 'boolean' }, width: { type: 'number', minimum: 0.2, maximum: 4 }, height: { type: 'number', minimum: 0.2, maximum: 4 }, x: { type: 'number', minimum: -2, maximum: 2 }, y: { type: 'number', minimum: -2, maximum: 2 } }, description: 'The box / pill behind the highlighted word (Highlight Select, Glass Pill, Pill Soft/Outline/Solid, Soft Marker, Underline Draw). auto = even padding on every side of the word (the box is measured and centred on the word; pills get extra side room for their round ends). width / height = multipliers on the preset\'s box (1 = as is; with auto, on top of the balanced box). x / y = added to the box Offset, Inspector units (+ = right / up, 0.01 is a small nudge). From the prompt\'s HIGHLIGHT_BOX row.' },
             rows: { type: 'object', properties: { gap: { type: ['number', 'null'], minimum: -3, maximum: 6 }, justify: { type: ['string', 'null'], enum: ['manual', 'center', 'left', 'right', null] } }, description: 'MultiText presets (Highlight Select, Glass Pill, Pill Soft/Outline/Solid, Soft Marker, Underline Draw): the Inspector Row controls. gap = space between the upper / emphasis / lower rows in text lines (0 = the rows touch, the preset default is about 0.54; the same gap above and below the emphasis, whatever each row\'s size or line count). justify = manual (each row centred, the per-row X sliders apply) / center / left / right (the rows\' edges line up). null = the preset\'s own.' },
             sound: { type: 'boolean', description: 'Place the presets\' sound effects' },
-            notes: { type: 'string', description: 'Free-text editing rules to remember (style, pacing, what to emphasize...)' }
+            notes: { type: 'string', description: 'Free-text editing rules to remember (style, pacing, what to emphasize...)' },
+            glossary: {
+                type: 'object',
+                properties: {
+                    enabled: { type: 'boolean', description: 'true (default) = mandatory: every placed caption containing a term gets its line' },
+                    terms: { type: 'array', items: { type: 'object', properties: { term: { type: 'string' }, meaning: { type: 'string' } }, required: ['term', 'meaning'] }, description: 'The FULL list (it replaces the current one; read get_rules first to add to it). term matches whole words, case-sensitive, plural FAs / FA\'s included. Meaning in UK spelling, without brackets' },
+                    presetId: { type: ['string', 'null'], description: 'Preset for the small line (id or name); null = Blur In Fade. Not limited by allowedTags' },
+                    size: { type: 'number', minimum: 0.2, maximum: 1, description: 'The line\'s text size as a share of the caption\'s (default 0.45)' },
+                    gap: { type: 'number', minimum: 0, maximum: 0.1, description: 'Space between caption and line, share of the frame height (default 0.008)' }
+                },
+                description: 'Acronym sub-captions: when a placed caption contains a term (e.g. FA), place adds a small "(Financial Adviser)" line just under it with the same timing, on its own layer, no sound. Mandatory: no per-clip opt-out; remove_placed on the caption removes its line too. Use when the user says e.g. "explain FA under the subtitle", "add ETF = Exchange-Traded Fund".'
+            }
         })
     },
     { name: 'get_layout', description: 'The safe-zone layout read from the user\'s reference image: named guide lines (y or x, 0..1), zones to keep text off (e.g. "head"), the safe area as bands of x spans, and the region below each guide.', inputSchema: S() },
