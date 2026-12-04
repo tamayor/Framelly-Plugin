@@ -501,7 +501,7 @@ def set_typing_frames(comp, frames, clip_frames=None):
         return
     for tool in tool_list(comp):
         try:
-            if get_in(tool, "TypingFrames") is not None:
+            if has_own_in(tool, "TypingFrames"):
                 tool.SetInput("TypingFrames", int(frames))
                 if clip_frames and FIX.get("clipSliderMax", True):
                     set_slider_max(tool, "TypingFrames", max(1, int(clip_frames)))
@@ -534,7 +534,7 @@ def init_retime(comp, clip_frames):
     top = max(1, int(clip_frames))
     for tool in tool_list(comp):
         try:
-            if get_in(tool, "AnimFrames") is None:
+            if not has_own_in(tool, "AnimFrames"):
                 continue
             nat = get_in(tool, "AnimNatural")
             n = int(round(float(nat))) if nat is not None else 0
@@ -681,6 +681,17 @@ def get_in(tool, name):
         return tool.GetInput(name)
     except Exception:
         return None
+
+
+def has_own_in(tool, name):
+    """True when `tool` carries the preset input `name`. OFX effects (e.g. ResolveFX 3D Keyer) answer GetInput with a
+    value for any name, so they would pass as a segment / animation preset: they are skipped."""
+    try:
+        if str(attrs(tool).get("TOOLS_RegID") or "").startswith("ofx."):
+            return False
+    except Exception:
+        pass
+    return get_in(tool, name) is not None
 
 
 def as_pt(v):
@@ -2079,7 +2090,7 @@ START_INPUT = {"anim": "AnimStart", "typing": "TypingStart"}   # the start head,
 def timing_tool(comp):
     for inp, kind in TIMING_INPUTS:
         for tool in tool_list(comp):
-            if get_in(tool, inp) is not None:
+            if has_own_in(tool, inp):
                 return tool, inp, kind
     return None, None, None
 
@@ -2148,7 +2159,7 @@ def lead_single_segment(comp):
     changed (the caller re-keys the letters). Call it before fit_segments."""
     if not FIX.get("leadSingleRow", True):
         return False
-    tpl = next((t for t in tool_list(comp) if get_in(t, "Seg1Start") is not None), None)
+    tpl = next((t for t in tool_list(comp) if has_own_in(t, "Seg1Start")), None)
     mt = multitext_tool(comp)
     if tpl is None or mt is None:
         return False
@@ -2265,7 +2276,7 @@ def key_followers(comp):
 def key_followers_inner(comp):
     tpl = None
     for tool in tool_list(comp):
-        if get_in(tool, "Seg1Start") is not None:
+        if has_own_in(tool, "Seg1Start"):
             tpl = tool
             break
     if tpl is None:
@@ -2605,7 +2616,7 @@ def rekey_comp(comp, item=None):
     Clip controls, box sliders."""
     tpl = comp.FindTool("Template")
     if tpl is None or get_in(tpl, "Seg1Start") is None:
-        tpl = next((t for t in tool_list(comp) if get_in(t, "Seg1Start") is not None), None) or kinetic_template(comp)[0]
+        tpl = next((t for t in tool_list(comp) if has_own_in(t, "Seg1Start")), None) or kinetic_template(comp)[0]
     if tpl is None:
         return 0
     return rekey_if_changed(comp, tpl, None, str(item) if item is not None else None)
@@ -2635,7 +2646,7 @@ def op_seg_watch(a):
             ent = None
     if ent is None:
         comp = get_comp(item, a.get("comp"))
-        tpl = next((t for t in tool_list(comp) if get_in(t, "Seg1Start") is not None), None)
+        tpl = next((t for t in tool_list(comp) if has_own_in(t, "Seg1Start")), None)
         if tpl is None:
             tpl = kinetic_template(comp)[0]     # Kinetic Cloud / Lines: row keys (key_kinetic)
         if tpl is None:
