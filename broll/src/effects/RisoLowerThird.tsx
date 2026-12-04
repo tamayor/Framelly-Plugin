@@ -12,7 +12,7 @@ import React from 'react';
 import { useCurrentFrame, useVideoConfig } from 'remotion';
 import { FONT, clamp, ease } from '../lib/common';
 
-const INK = '#1c2738', CREAM = '#efe4cc', STRAW = '#c7385a', MATCHA = '#3f7f45', PAPER = '#fbfaf6';
+const INK = '#151515', CREAM = '#efe4cc', STRAW = '#c7385a', MATCHA = '#3f7f45', PAPER = '#fbfaf6';
 const MIS = { x: 8, y: 6 };
 
 type P = {

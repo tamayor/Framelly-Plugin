@@ -14,7 +14,7 @@ import { FONT, clamp } from '../lib/common';
 import { draw, roughLine } from '../lib/doodle';
 import { settle } from './TalkAccent';
 
-const INK = '#1c2738', CREAM = '#efe4cc', STRAW = '#c7385a', MATCHA = '#3f7f45';
+const INK = '#151515', CREAM = '#efe4cc', STRAW = '#c7385a', MATCHA = '#3f7f45';
 const MIS = { x: 9, y: 7 };
 
 type P = {

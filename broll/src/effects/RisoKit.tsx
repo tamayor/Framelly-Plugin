@@ -14,7 +14,7 @@
 import React from 'react';
 import { icon as stickerIcon, settle as stickerSettle } from './TalkAccent';
 
-export const INK = '#1c2738', PAPER = '#efe4cc', MATCHA = '#3f7f45', STRAW = '#c7385a', WHITE = '#fbfaf6';
+export const INK = '#151515', PAPER = '#efe4cc', MATCHA = '#3f7f45', STRAW = '#c7385a', WHITE = '#fbfaf6';
 export const ARIAL = 'Arial, Helvetica, sans-serif';
 export const SW = 6, DW = 4, PX = 9, PY = 8;
 export const cl = (x: number) => Math.max(0, Math.min(1, x));

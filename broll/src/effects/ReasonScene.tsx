@@ -18,7 +18,7 @@ type P = Common & {
     image1?: string; image2?: string; image3?: string; imageAts?: string | number[]; imageYs?: string | number[]; imageHs?: string | number[]; marks?: string | number[][]; quotes?: string | string[];
 };
 
-const INK = '#1c2738', PAPER = '#efe4cc', PAPER2 = '#f7f0e0', MATCHA = '#3f7f45', HL = '#5a9e5d', STRAW = '#c7385a', SKIN = '#e8b9a0', SAND = '#d9c49a', WATER = '#7d9aa6';
+const INK = '#151515', PAPER = '#efe4cc', PAPER2 = '#f7f0e0', MATCHA = '#3f7f45', HL = '#5a9e5d', STRAW = '#c7385a', SKIN = '#e8b9a0', SAND = '#d9c49a', WATER = '#7d9aa6';
 const SW = 6;
 const line = { stroke: INK, strokeWidth: SW, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
 

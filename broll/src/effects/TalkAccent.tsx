@@ -11,7 +11,7 @@ import { useCurrentFrame, useVideoConfig } from 'remotion';
 import { FONT, clamp, ease } from '../lib/common';
 import { draw, roughEllipse, roughLine } from '../lib/doodle';
 
-const INK = '#1c2738', CREAM = '#efe4cc', STRAW = '#c7385a', MATCHA = '#3f7f45';
+const INK = '#151515', CREAM = '#efe4cc', STRAW = '#c7385a', MATCHA = '#3f7f45';
 const HEART = 'M0 34 C-42 6 -40 -34 -17 -34 C-6 -34 0 -26 0 -19 C0 -26 6 -34 17 -34 C40 -34 42 6 0 34 Z';
 const GHOST = 'M-48 40 L-48 -14 C-48 -48 -24 -70 0 -70 C24 -70 48 -48 48 -14 L48 40 L32 26 L16 40 L0 26 L-16 40 L-32 26 Z';
 const MIS = { x: 9, y: 7 };   // the second plate's misregistration

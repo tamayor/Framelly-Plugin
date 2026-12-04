@@ -8,8 +8,16 @@ import React from 'react';
 import { kitScene, KitDefs, KitItem } from './RisoKit';
 import { floodScene } from './RisoFlood';
 import { alkansyaScene } from './RisoAlkansya';
+import { scatterScene } from './RisoScatter';
+import { tindahanScene } from './RisoTindahan';
+import { skScene } from './RisoSK';
+import { branchScene } from './RisoBranch';
+import { cashierScene } from './RisoCashier';
+import { jeepScene } from './RisoJeep';
+import { parkeScene } from './RisoParke';
+import { karinderyaScene } from './RisoKarinderya';
 
-const INK = '#1c2738', PAPER = '#efe4cc', MATCHA = '#3f7f45', STRAW = '#c7385a';
+const INK = '#151515', PAPER = '#efe4cc', MATCHA = '#3f7f45', STRAW = '#c7385a';
 const cl = (x: number) => Math.max(0, Math.min(1, x));
 const ez = (x: number) => 1 - Math.pow(1 - cl(x), 3);
 const two = (f: number) => Math.floor(f / 2) * 2;
@@ -751,6 +759,22 @@ export const RisoIllo: React.FC<{ items: IlloItem[]; f: number }> = ({ items, f 
             if (flood !== undefined) return flood;
             const alk = alkansyaScene(it as KitItem, f, i);   // special: the alkansya (RisoAlkansya.tsx)
             if (alk !== undefined) return alk;
+            const sc = scatterScene(it as KitItem, f, i);   // Ep. 21 the slot-phone (RisoScatter.tsx)
+            if (sc !== undefined) return sc;
+            const td = tindahanScene(it as KitItem, f, i);   // Ep. 22 the sari-sari store (RisoTindahan.tsx)
+            if (td !== undefined) return td;
+            const sk = skScene(it as KitItem, f, i);   // Ep. 23 the SK desk + surname plate (RisoSK.tsx)
+            if (sk !== undefined) return sk;
+            const br = branchScene(it as KitItem, f, i);   // Ep. 25 the two shop branches (RisoBranch.tsx)
+            if (br !== undefined) return br;
+            const ca = cashierScene(it as KitItem, f, i);   // Ep. 28 the grocery checkout (RisoCashier.tsx)
+            if (ca !== undefined) return ca;
+            const jp = jeepScene(it as KitItem, f, i);   // Ep. 24 the modern jeepney (RisoJeep.tsx)
+            if (jp !== undefined) return jp;
+            const pk = parkeScene(it as KitItem, f, i);   // Ep. 27 the hot street: shade tree vs mall (RisoParke.tsx)
+            if (pk !== undefined) return pk;
+            const kd = karinderyaScene(it as KitItem, f, i);   // Ep. 26 the karinderya counter + kaha (RisoKarinderya.tsx)
+            if (kd !== undefined) return kd;
             switch (it.kind) {
                 case 'queue': return <Queue key={i} it={it} f={f} />;
                 case 'folders': return <Folders key={i} it={it} f={f} id="illo" />;
