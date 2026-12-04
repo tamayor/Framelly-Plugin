@@ -223,7 +223,14 @@ async function fitDuration(item, want) {
     for (let i = 0; i < 3; i++) {
         const d = await item.GetDuration();
         if (d === want) return true;
-        const ro = Number(await item.GetRightOffset()) || 0;
+        // Resolve 21.2.1: offsets are only for media-backed items and THROW for Fusion titles / generators.
+        // Those are resized with SetEnd (start + wanted length) instead.
+        let ro;
+        try { ro = Number(await item.GetRightOffset()) || 0; } catch (e) {
+            if (typeof item.SetEnd !== 'function') break;
+            try { await item.SetEnd(Number(await item.GetStart()) + want); } catch (e2) { break; }
+            continue;
+        }
         const next = Math.max(0, ro + (d - want));
         if (next === ro) break;                              // already at its full length
         try { await item.SetRightOffset(next); } catch (e) { break; }

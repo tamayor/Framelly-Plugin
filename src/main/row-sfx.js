@@ -316,7 +316,7 @@ async function moveRowCopies(tl, copies, cuts, mode, found) {
         for (const p of plan) {
             if (!(p.len > p.d0)) continue;
             // a copy can grow only as far as its sound goes (as placeRowSfx cuts it): nothing trimmed off is the end
-            if (!(await fitDuration(p.x.it, p.len)) && Number(await p.x.it.GetRightOffset()) !== 0) return null;
+            if (!(await fitDuration(p.x.it, p.len)) && Number(await p.x.it.GetRightOffset().catch(() => 0)) !== 0) return null;
         }
         n = plan.filter(p => p.s1 !== p.s0 || p.len !== p.d0).length;
     } catch (e) { dlog('ROW-SFX-MOVE-FAIL', String(e && e.message || e)); return null; }
