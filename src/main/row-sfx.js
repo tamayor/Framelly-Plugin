@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Sounds that belong to one MultiText row (Upper / Emphasis / Lower): placing them at the row's start, remembering
 // them per text clip and moving them when the row's timing changes.
 
@@ -14,6 +15,7 @@ const { applyLevel, clampToWindow, peakOf, variations } = require('./sfx-level')
 const { importSfx } = require('./sfx-import');
 const { regAdd } = require('./live-preview');
 const { dlog } = require('./log');
+const PERF = require('./perf');
 const { deleteExtraSfx, fitDuration, linkToText, pickTrack } = require('./placement');
 const { findItemsByIds, tcToFrame } = require('./resolve');
 const { snapAdd } = require('./timeline-snapshot');
@@ -121,7 +123,9 @@ async function rowFramesFor(itemId, compName, layers, warnings) {
     }
     if (!wantSegs) return rows;
     try {
-        const r = await bridgeCall('timing_get', { item: itemId, comp: compName }, 6000);
+        // Freeze guard (2026-12-07 review): placement / preview waits on this read: not a background poll for the
+        // Fusion helper's circuit breaker (fusion-bridge.js isBackground), so the row sounds are not dropped unasked
+        const r = await bridgeCall('timing_get', { item: itemId, comp: compName }, 6000, { background: false });
         if (r && r.kind === 'segments' && Array.isArray(r.ranges)) {
             segs = {}; empty = {};
             only = r.only ? Number(r.only) : null;
@@ -260,6 +264,9 @@ async function refitRowSfx(tl, project, meta, textItem, itemId, projectCopy) {
             }
         }
         // placed again: the copies that are left are deleted first (a move above may have gone part way or dropped some)
+        // Freeze guard (2026-12-04 hang): this delete + AppendToTimeline of the whole set is the heavy path that churned
+        // Fairlight on 11-25. Behaviour is kept, but it is recorded so a perf log shows how often a refit lands here.
+        PERF.record('rowSfx.refit.replace', 0, { item: String(itemId), copies: there.length, why: rowOf ? 'move-failed' : 'no-rows' });
         const stillThere = ids.filter(id => found.has(id));
         const left = await deleteExtraSfx(tl, stillThere, found);
         if (left.length) { failed++; keep.push(set); continue; }
@@ -316,7 +323,10 @@ async function moveRowCopies(tl, copies, cuts, mode, found) {
         for (const p of plan) {
             if (!(p.len > p.d0)) continue;
             // a copy can grow only as far as its sound goes (as placeRowSfx cuts it): nothing trimmed off is the end
-            if (!(await fitDuration(p.x.it, p.len)) && Number(await p.x.it.GetRightOffset().catch(() => 0)) !== 0) return null;
+            // Freeze guard (2026-12-04 hang): `GetRightOffset().catch` threw a TypeError when promiseApi is off (the
+            // call returns a plain number, not a promise), so this fell back to delete + AppendToTimeline for the whole
+            // set (the Fairlight churn of 11-25). Promise.resolve().then works in both API modes.
+            if (!(await fitDuration(p.x.it, p.len)) && Number(await Promise.resolve().then(() => p.x.it.GetRightOffset()).catch(() => 0)) !== 0) return null;
         }
         n = plan.filter(p => p.s1 !== p.s0 || p.len !== p.d0).length;
     } catch (e) { dlog('ROW-SFX-MOVE-FAIL', String(e && e.message || e)); return null; }

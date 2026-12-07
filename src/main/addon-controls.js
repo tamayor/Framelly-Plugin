@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // A preset's own Inspector add-ons: the UserControls of its "Template" tool (Box Width / Height / X / Y, Highlight
 // Color, Row Gap / Justify / X / Y, Text In Pill Colour, Kinetic settings, the timing sliders...).
 //

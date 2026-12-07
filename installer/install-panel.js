@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Installs the panel into DaVinci Resolve from Terminal, without opening the installer app:
 //   npm run install-panel          (in the code folder)
 // The same step as the app's "Framelly panel" item. For the rest (Claude Code, tools, engines) open the app.

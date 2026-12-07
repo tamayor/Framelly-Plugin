@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Where macOS keeps the tools the installer starts, and the plugin's own engine folders.
 // These mirror the plugin's lookups. When one changes there, change it here too:
 //   src/main/names.js            HOME_DIR

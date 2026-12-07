@@ -332,13 +332,18 @@ async function fxRefresh(force) {
     renderEffects();
 }
 // The toggles follow the clips selected in Resolve (what is on them, added here or dragged in from Resolve's Effects),
-// also while Resolve has the focus - that is where clips get selected. Paced like the Clip controls: 700 ms while the
-// selection or its effects change, 1500 ms once nothing has changed for 3 s (fxGet backs off when Resolve is busy).
+// while the panel has the focus (freeze guard below; it used to poll while Resolve had the focus too). Paced like the
+// Clip controls: 700 ms while the selection or its effects change, 1500 ms once nothing has changed for 3 s (fxGet
+// backs off when Resolve is busy).
 const fxPace = { sig: '', changedAt: 0 };
 function fxPoll() {
     clearTimeout(fxUI.timer);
     const calm = Date.now() - fxPace.changedAt > 3000;
     fxUI.timer = setTimeout(async () => {
+        // Freeze guard (2026-12-04 / 12-07 hangs): fx_get every 0.7 s kept running in the Fusion helper while Resolve
+        // had the focus, including through a project switch (Resolve crashed in Fusion comp teardown). Now it polls only
+        // while the panel has the focus; unfocused it stops, and the window 'focus' handler reads once and restarts it.
+        if (typeof document.hasFocus === 'function' && !document.hasFocus()) { fxUI.timer = null; return; }
         if (!document.hidden && state.tab === 'effects' && !state.idle) {
             await fxRefresh();
             if (fxUI.sig !== fxPace.sig) { fxPace.sig = fxUI.sig; fxPace.changedAt = Date.now(); }
@@ -355,7 +360,8 @@ async function initEffects() {
         input.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { input.value = ''; fxUI.search = ''; if (clear) clear.classList.add('hidden'); renderEffects(); } });
     }
     if (clear) clear.addEventListener('click', () => { if (input) { input.value = ''; input.focus(); } fxUI.search = ''; clear.classList.add('hidden'); renderEffects(); });
-    window.addEventListener('focus', () => { if (state.tab === 'effects') fxRefresh(); });
+    // one read on focus, then the poll runs again (it stops while the panel is unfocused: freeze guard in fxPoll)
+    window.addEventListener('focus', () => { if (state.tab === 'effects') fxRefresh(); fxPoll(); });
     renderEffects();
     fxPoll();
 }

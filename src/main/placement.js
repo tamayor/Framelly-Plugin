@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Building blocks for putting clips on the timeline: picking free tracks, inserting / moving / trimming
 // Text+ titles safely, the cut guard, the main sound's cut and layered sound effects.
 // Related: title-templates.js (presets as Resolve titles), sfx-import.js (sounds in the Media Pool), row-sfx.js

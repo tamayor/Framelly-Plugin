@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // "Preview in Resolve": a real Text+ clip on the timeline that the panel keeps in step with its edits
 // (In/Out marks, loop playback, live updates, finishing or removing the preview clip).
 
@@ -233,6 +234,9 @@ function otherTimelineRecently(s) { return !!(s && s.otherTlAt && Date.now() - s
 // Re-applies text, Text Design, boxes, transform and timing from the panel onto the live clip.
 async function liveUpdate(event, req) {
     if (!state.liveSession) return { ok: false, error: 'No Resolve preview is running', gone: true };
+    // Freeze guard (2026-12-04 hang): no WI calls into a Resolve that is quitting or has crashed; a sync call there can
+    // block the panel's main thread for good. The busy shape makes the panel try again later.
+    if (state.isQuitting || state.resolveGoing) return { ok: false, busy: true, error: 'Resolve is closing' };
     if (state.applying) return { ok: false, busy: true };
     if (otherTimelineRecently(state.liveSession)) return Object.assign({}, OTHER_TL);
     state.applying = true;

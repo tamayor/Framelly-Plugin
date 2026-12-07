@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 # Fusion helper for the Framelly panel.
 #
 # Resolve's JavaScript plugin interface cannot reach the nodes inside a Fusion composition
@@ -5993,6 +5994,16 @@ OPS = {"markers_clear": op_markers_clear, "timeline_frames": op_timeline_frames,
 # Ops that never touch a timeline: no timeline check before them (tl_switch_check).
 TL_FREE = {"ping", "config", "fonts"}
 _tl_id = [None]     # unique id of the timeline the item caches were filled on
+_proj_id = [None]   # unique id of the project the item caches were filled on (freeze guard, 2026-12-07 crash)
+
+
+def _project_uid():
+    """The current project's unique id, or "" when it cannot be read (no project, or an older Resolve / test fake)."""
+    try:
+        project = resolve().GetProjectManager().GetCurrentProject()
+        return str(project.GetUniqueId() or "") if project else ""
+    except Exception:
+        return ""
 
 
 def tl_switch_check(op):
@@ -6001,20 +6012,32 @@ def tl_switch_check(op):
     link_clips). Every cache keyed by clip id is dropped when the current timeline is a different one."""
     if op in TL_FREE:
         return
+    # Freeze guard (2026-12-07 crash): Resolve segfaulted closing the old project's Fusion comps during a project
+    # switch while this helper still held comp handles from it (_seg_seen, _fx_nodes...). The project id is compared
+    # too, so a project switch drops every handle even when no timeline is open yet in the new project.
+    pid = _project_uid()
+    proj_changed = bool(pid) and _proj_id[0] is not None and pid != _proj_id[0]
+    if pid:
+        _proj_id[0] = pid
     try:
         cur = str(timeline().GetUniqueId() or "")
     except Exception:
-        return
-    if not cur or cur == _tl_id[0]:
-        return
-    if _tl_id[0] is not None:
+        cur = ""
+    tl_changed = bool(cur) and _tl_id[0] is not None and cur != _tl_id[0]
+    if proj_changed or tl_changed:
         _items.clear()
         _audio_items.clear()
         _seg_seen.clear()
         _glass_kind.clear()
         _glass_seen.clear()
+        # Freeze guard (2026-12-07 crash): the effect caches hold comp/tool handles and readings of the old
+        # timeline's clips too; they were never dropped before.
+        _fx_nodes.clear()
+        _fx_reads.clear()
+        _fx_bakes.clear()
         comp_attrs_forget()
-    _tl_id[0] = cur
+    if cur:
+        _tl_id[0] = cur
 
 
 NO_RETRY = {"timeline_frames", "cut_transcribe", "cut_subtitles", "track_frames", "spot_place", "spot_remove", "capture", "live_frame", "probe_render", "seg_watch", "seg_sweep", "ping", "config", "fonts"}

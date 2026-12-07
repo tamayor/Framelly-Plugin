@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Sound levels and per-copy variation for placed sound effects.
 //
 // Peak window: every sound the plugin places peaks between PEAK_LO and PEAK_HI dBFS on the timeline (the user's rule:

@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Repairs clips whose Edit-page Inspector is empty.
 //
 // A clip named just "Text+" or "MultiText" that holds a preset got it through the fallback in apply.js: the preset's

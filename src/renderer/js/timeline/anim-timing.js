@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Use tab: the Animation timing bar. For the clip being worked on in Resolve (the selected video clip, else the top
 // clip under the playhead) it shows the clip's timing as ranges on a bar from 0 to the clip's length: one lane per range
 // (one for a Text+ preset, one per text for a MultiText preset like "Highlight Select"). Each range has two heads, where
@@ -7,7 +8,8 @@
 
 const tmState = {
     info: null, dragging: null, active: { lane: 0, part: 'e' }, sendTimer: null, sentAt: 0, glideTimer: null, busy: false,
-    builtFor: '', wordLane: null, wordLaneAsking: null, wordLaneCtl: null, wordDragging: false, wordSendTimer: null, wordSentAt: 0, wordSending: false, wordPending: false
+    builtFor: '', wordLane: null, wordLaneAsking: null, wordLaneCtl: null, wordDragging: false, wordSendTimer: null, wordSentAt: 0, wordSending: false, wordPending: false,
+    commitSending: false, commitPending: null      // tmSend(true): one commit in flight, the latest pending per clip
 };
 const TM_SNAP_PX = 12;          // magnet radius
 const TM_HEAD_PX = 11;          // grab radius of a head
@@ -279,8 +281,24 @@ function tmFrameAt(clientX, laneIdx, part, grab) {
     return tmSnapFrame(px, rect.width, tmState.info, laneIdx, part, grab, TM_SNAP_PX);
 }
 
-async function tmSend(wake) {
-    const i = tmState.info;
+// Freeze guard (2026-12-04 hang): a commit (release, arrow key, button) runs timing_set plus the row-sound moves in
+// Resolve; holding an arrow key fired them back to back, unserialised. Like tmSendWords: one commit in flight, and
+// commits made meanwhile wait and send the latest ranges once (per clip) when it is done. Drag sends are unchanged.
+async function tmSend(wake, job) {
+    if (!wake) return tmSendNow(false, tmState.info);
+    const i = job || tmState.info;
+    if (!i || !i.ranges) return;
+    if (tmState.commitSending) {
+        (tmState.commitPending || (tmState.commitPending = new Map())).set(String(i.itemId), i);
+        return;
+    }
+    tmState.commitSending = true;
+    try { await tmSendNow(true, i); } finally { tmState.commitSending = false; }
+    const again = tmState.commitPending;
+    tmState.commitPending = null;
+    if (again) for (const x of again.values()) tmSend(true, x);
+}
+async function tmSendNow(wake, i) {
     if (!i || !i.ranges) return;
     const wasFitted = !!i.fitted;
     if (wasFitted) {        // moving a head replaces the Fit to words curve (fusion_bridge op_timing_set)

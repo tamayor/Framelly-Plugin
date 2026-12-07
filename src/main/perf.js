@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Performance instrumentation: per-stage timings, Resolve call counts and bridge timings, switched on at runtime.
 //
 // Resolve starts the plugin, so an environment variable is awkward to set; the switch lives in <data>/_app/perf.json
@@ -29,7 +30,11 @@ const PERF_DEFAULTS = Object.freeze({
     enabled: false,          // measure and log
     promiseApi: 'off',       // 'off' | 'probe' | 'on': Resolve's promise-based scripting API (resolve.js)
     renderProcess: false,    // a second Python helper for renders (capture / live_frame) so they never block the rest
-    sampleRenderer: false    // the panel reports its own poll round trips and long tasks (dbg:perf)
+    sampleRenderer: false,   // the panel reports its own poll round trips and long tasks (dbg:perf)
+    // Freeze guard (2026-12-04 hang): seconds for WorkflowIntegration.SetAPITimeout on the blocking API (resolve.js).
+    // 0 = off (Resolve's default: no timeout). Off until benchmarked in Resolve (does it apply to sync calls; no long
+    // ImportMedia / AppendToTimeline / CreateSubtitlesFromAudio call may exceed it). Try 60.
+    apiTimeoutSec: 0
 });
 const PROMISE_MODES = ['off', 'probe', 'on'];
 
@@ -50,6 +55,7 @@ function clean(src) {
     for (const k of Object.keys(PERF_DEFAULTS)) {
         if (!(k in src)) continue;
         if (k === 'promiseApi') out[k] = PROMISE_MODES.includes(src[k]) ? src[k] : 'off';
+        else if (k === 'apiTimeoutSec') { const n = Number(src[k]); out[k] = Number.isFinite(n) && n > 0 ? Math.round(n) : 0; }
         else out[k] = !!src[k];
     }
     return out;

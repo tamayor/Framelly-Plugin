@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // The panel's per-computer settings in localStorage, through one wrapper. localStorage can throw (blocked storage,
 // quota), so every call is guarded and a read falls back to the default given.
 //

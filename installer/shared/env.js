@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // What every platform shares: the plugin's names and how the installer finds its folders.
 // These mirror src/main/config.js (PLUGIN_ID, DATA_FOLDER_NAME, data-location.json) and src/main/names.js.
 // The plugin was called "El Subtitle Animator" before: its old plugin folders and MCP entry are removed on install,

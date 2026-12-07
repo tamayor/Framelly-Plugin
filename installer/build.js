@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Builds the installer app and puts it in Installers/ in the code folder, where people pick an installer.
 // The app finds "Framelly Plugin" by looking up from wherever it sits, so it works from there.
 //   npm run build                 for this computer

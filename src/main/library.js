@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // The preset library on disk (library.json): creating, migrating, loading and saving entries,
 // and the shape sent to the panel (libForUI).
 

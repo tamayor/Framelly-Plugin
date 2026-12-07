@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // The Use tab's Clip controls: a preset's own add-ons (Box Width / Height / X / Y, Highlight Color, Row Gap / Justify /
 // X / Y, Text In Pill Colour, Kinetic settings...) for the clip the user is working on, edited from the panel. They are
 // hidden in Resolve's Inspector (addon-controls.js hideAddons), so this is where they live now. Which controls show is
@@ -152,6 +153,9 @@ function presetIdFor(clipName) {
 }
 
 async function clipControls() {
+    // Freeze guard (2026-12-07 review): polled by the panel on its own (not through poll()); its timeline reads go
+    // straight to Resolve once the poll's cache runs out: none into a quitting Resolve
+    if (state.isQuitting || state.resolveGoing) return { ok: false, busy: true };
     if (state.applying || require('./resolve-load').resolveBusy()) return { ok: false, busy: true };
     try {
         const c = await currentFusionClip();

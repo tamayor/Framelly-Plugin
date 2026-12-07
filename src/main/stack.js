@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Stacked captions placed from the REAL rendered text, not from an estimate of the font's line height.
 //
 // The gap between stacked lines depends on the font's metrics, the Text+ size and which glyphs each line has (a line
@@ -19,6 +20,25 @@ const END_AT = 0.9;      // same point of a subtitle as get_frame's "end": every
 const MAX_DIM = 1280;    // the largest frame the bridge returns; 1 px here is 1.5 px of a 1920-tall timeline
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// Freeze guard (2026-12-07 stall): back-to-back InsertFusionTitleIntoTimeline calls (~350 ms each, 86 in a row) held
+// Resolve's main thread with no breather, and one burst stalled it for 7.5 s. Leave a short gap before each placement,
+// and while Resolve is answering slowly (resolveBusy, resolve-load.js) wait up to 3 s more for it to catch up.
+const PLACE_GAP_MS = 200, PLACE_BUSY_WAIT_MS = 3000;
+// Freeze guard (2026-12-07 review): a place_stack already running when Resolve starts quitting stops here (the MCP
+// guard in automation.js handle() only refuses new tool calls), so no more InsertFusionTitleIntoTimeline goes out.
+function stopIfQuitting() {
+    const st = require('./state');
+    if (st.isQuitting || st.resolveGoing) throw new Error('DaVinci Resolve is closing (or has quit): the stack was stopped');
+}
+async function placementGap() {
+    stopIfQuitting();
+    await sleep(PLACE_GAP_MS);
+    const { resolveBusy } = require('./resolve-load');
+    const until = Date.now() + PLACE_BUSY_WAIT_MS;
+    while (resolveBusy() && Date.now() < until) await sleep(150);
+    stopIfQuitting();
+}
 
 // The composited frame as a BGRA bitmap.
 async function grabBitmap(frame) {
@@ -167,6 +187,7 @@ async function placeStack(TOOLS, args) {
         if (i < n - 1) a.holdUntil = last.index;
         if (args.trackRange) a.trackRange = args.trackRange;
         if (args.audioTrack) a.audioTrack = args.audioTrack;
+        await placementGap();       // Freeze guard: see placementGap()
         return TOOLS.place(a);
     };
 

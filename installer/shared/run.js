@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Runs a command and passes its output on line by line. One command runs at a time, so Stop can end it.
 
 const { spawn } = require('child_process');

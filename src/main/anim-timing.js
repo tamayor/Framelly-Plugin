@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // The Use tab's Animation timing bar: finds the placed clip the user is working on (the selected video clip, else the
 // top clip under the playhead) and reads / sets its timing as start..end ranges (frames from the clip's start):
 //   anim      one range, "Animation Start" .. "Animation Frames" (src/main/retime.js; no start on older clips)
@@ -29,7 +30,9 @@ async function readInfo(itemId, force) {
     if (c && !force && require('./resolve-load').resolveBusy()) return c.value;      // Resolve busy: the last reading
     let info = null;
     try {
-        const r = await bridgeCall('timing_get', { item: itemId }, 6000);
+        // Freeze guard (2026-12-07 review): a forced read (set_timing, a click on the clip) is not a background poll, so
+        // the Fusion helper's circuit breaker asks the helper instead of failing it at once (fusion-bridge.js isBackground)
+        const r = await bridgeCall('timing_get', { item: itemId }, 6000, { background: !force });
         info = r && r.kind ? r : null;
     } catch (e) { info = c ? c.value : null; }
     timingCache.set(itemId, info);
@@ -188,6 +191,9 @@ async function syncPlacedRowSounds(itemId, info) {
 }
 
 async function clipTiming(event, opts) {
+    // Freeze guard (2026-12-07 review): the panel polls this every 0.3-1.5 s on its own (not through poll()), and its
+    // timeline reads go straight to Resolve once the poll's cache runs out: none into a quitting Resolve
+    if (state.isQuitting || state.resolveGoing) return { ok: false, busy: true };
     if (state.applying) return { ok: false, busy: true };
     try {
         const { project, tl, tlName } = await currentTimeline(700);
@@ -262,11 +268,11 @@ async function setClipTiming(event, itemId, ranges, wake) {
     let sounds = null;
     if (wake) { try { sounds = await moveSegSounds(String(itemId), list); } catch (e) { sounds = { error: e.message }; } }
     // ... and the per-row copies of a 'Repeat per row' sound (Kinetic Cloud) re-space with the animation's speed
+    // Freeze guard (2026-12-04 hang): this was an awaited refitRowSounds on every release / arrow key, i.e. audio
+    // deletes and moves back to back in Fairlight (the 11-25 churn). Now batched like setClipWordTimings: the copies
+    // follow 1.2 s after the last commit, once. Its result is not in `sounds` any more (the panel shows the moves above).
     if (wake && list.some(r => r.key === 'anim' || r.key === 'typing')) {      // typing: one keystroke per word follows the words
-        let rs = null;
-        try { rs = await refitRowSounds(String(itemId)); } catch (e) { rs = { error: e.message }; }
-        if (rs) sounds = sounds ? { moved: (sounds.moved || 0) + (rs.moved || 0), failed: (sounds.failed || 0) + (rs.failed || 0), error: sounds.error || rs.error, rows: rs.moved || 0 }
-            : Object.assign({ rows: rs.moved || 0 }, rs);
+        refitRowSoundsSoon(String(itemId));
     }
     return { ok: true, sounds };
 }
@@ -274,6 +280,8 @@ async function setClipTiming(event, itemId, ranges, wake) {
 // Places the clip's per-row sound copies again at its new row times (row-sfx.js refitRowSfx). The clip of a
 // running Resolve preview keeps its sounds unlinked and temporary; the preview's and automation's id lists follow.
 async function refitRowSounds(itemId) {
+    // Freeze guard (2026-12-07 review): delete / AppendToTimeline into a quitting Resolve can block the main thread
+    if (state.isQuitting || state.resolveGoing) return null;
     if (state.applying) return null;
     state.applying = true;
     try {
@@ -634,6 +642,8 @@ function refitRowSoundsSoon(itemId, tries) {
     clearTimeout(refitTimers.get(itemId));
     const t = setTimeout(async () => {
         refitTimers.delete(itemId);
+        // Freeze guard (2026-12-07 review): Resolve may have started quitting in the 1.2 s wait: no refit then
+        if (state.isQuitting || state.resolveGoing) return;
         // busy placing (or another refit running): tried again shortly, a few times
         if (state.applying) { if ((tries || 0) < 10) refitRowSoundsSoon(itemId, (tries || 0) + 1); return; }
         try { await refitRowSounds(itemId); } catch (e) { require('./log').dlog('ROW-SFX-REFIT-FAIL', String(e && e.message || e)); }

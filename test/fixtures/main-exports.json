@@ -54,6 +54,7 @@
     "tagMatches:function"
   ],
   "auto-session.js": [
+    "backgroundHeld:function",
     "currentTimeline:function",
     "otherHold:function",
     "placed:object",
@@ -578,6 +579,7 @@
   ],
   "resolve-load.js": [
     "BUSY_POLL_MS:number",
+    "backgroundPaused:function",
     "noteResolveLatency:function",
     "probeDue:function",
     "resolveBusy:function"
@@ -692,6 +694,7 @@
     "appIdle:boolean",
     "applying:boolean",
     "bridge:object",
+    "bridgeDown:number",
     "bridgeRender:object",
     "hasSeenResolve:boolean",
     "isQuitting:boolean",
@@ -706,7 +709,9 @@
     "placePrefs:object",
     "playhead:object",
     "presetTpl:object",
+    "resolveGoing:boolean",
     "resolveObj:object",
+    "resolveSettleUntil:number",
     "resolveWatchTimer:object",
     "segSweepHot:number",
     "segSweepTimer:object",

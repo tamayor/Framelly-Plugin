@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Replacing a preset's Fusion setting or sound from the timeline, from a file or from the current edit,
 // and the file / folder pickers used for that.
 

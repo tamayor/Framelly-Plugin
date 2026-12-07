@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Draws icon.svg into icon.png (1024 px), ../windows/icon.ico and ../mac/icon.icns. Run after changing icon.svg:  npm run icon
 const { app, BrowserWindow } = require('electron');
 const fs = require('fs');

@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // The installer window: a checklist built from the main process's scan, an Install button, and what to do afterwards.
 'use strict';
 

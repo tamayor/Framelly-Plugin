@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 """News-article match cut, fully automated.
 
 Give it a word (or short phrase). It:

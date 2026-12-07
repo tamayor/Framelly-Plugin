@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // "Create using this": the two boilerplate presets of the Create tab (src/boilerplates/, built by tools/gen-boilerplates.py).
 // A boilerplate is a ready preset without a real animation (Text+: one follower with a plain fade-in; MultiText:
 // Upper / Emphasis / Lower rows, timing ranges and the highlight box). It goes on the timeline as a real title-template

@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // "Preview in Resolve": keeping the real Text+ on the timeline in step with the panel.
 
 // ---- Preview in Resolve: the real Text+ is on the timeline; the panel keeps it in step with Alignment / Text Design.

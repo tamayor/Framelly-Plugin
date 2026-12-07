@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // The Fusion fixes the panel applies to placed titles, as user settings (header button "Fusion" in the panel).
 //
 // Resolve can render a freshly inserted title as if parts of it were missing (a Follower reveal stays blank, a fly-in

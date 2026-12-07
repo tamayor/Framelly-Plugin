@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Pushing panel edits (transform, text design, text) onto the latest placed Text+ on the timeline.
 
 module.exports = {

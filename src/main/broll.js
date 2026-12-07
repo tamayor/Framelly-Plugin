@@ -1159,6 +1159,8 @@ async function brollSync(event, o) {
 // The tab's "Fill from subtitle": the subtitle under the playhead (else the next one) turned into this effect's text
 // fields, the same way Auto reads a line. Only the fields the words decide come back, so the user's own header,
 // colours and layout stay as they are.
+// The field Fill from subtitle writes when the effect has no reader of its own, first match wins.
+const BR_FILL_MAIN = ['text', 'phrase', 'quote', 'speech', 'caption', 'headline', 'title', 'body', 'line', 'line1', 'label', 'word'];
 async function brollFromPlayhead(event, o) {
     const reg = registry();
     const e = effectById(reg, o && o.effect);
@@ -1183,6 +1185,13 @@ async function brollFromPlayhead(event, o) {
     if (e.id === 'tag-stack' && key.length) props.tags = key.slice(0, 4);
     const keys = new Set(e.fields.map(f => f.key));
     for (const k of Object.keys(props)) if (!keys.has(k)) delete props[k];
+    // Effects with no word reader in propsFor (sticky-text, ransom-text, series-title, paper-frame, talk-accent...)
+    // came back empty, so Fill from subtitle left the defaults (2026-12-07). Here only (Auto/suggest keep skipping
+    // them): the subtitle goes into the effect's main text field, a `word` field gets the key word.
+    if (!Object.keys(props).length) {
+        const main = BR_FILL_MAIN.find(k => e.fields.some(f => f.key === k && f.type === 'text'));
+        if (main) props[main] = main === 'word' ? (key[0] || words[0] || text) : text;
+    }
     if (!Object.keys(props).length) throw new Error(e.name + ' has no text fields to fill from a subtitle');
     return { subtitle: { index: s.index, text, start: s.start, end: s.end }, props };
 }

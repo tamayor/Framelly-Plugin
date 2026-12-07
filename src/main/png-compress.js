@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Resolve's ExportFrame writes preview PNGs uncompressed (a 1080x1920 frame is ~6 MB). They are re-encoded here,
 // losslessly and under the same file name, so nothing that points at them has to change: same pixels, a fraction of the size.
 

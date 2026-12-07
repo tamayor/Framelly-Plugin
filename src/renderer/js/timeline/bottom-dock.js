@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Use tab: the bottom dock. Animation timing and Clip controls can be docked above the status message; both share one
 // scrollable area whose height is set by dragging its top edge (saved as sa.dockRestHeight; double-click = default).
 // The page gets bottom padding equal to the footer so nothing in the Use tab hides under the dock.

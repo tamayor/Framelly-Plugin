@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Keying worker: turns a preview frame into a transparent image off the panel's thread (stage/images.js SAKey).
 //
 // Message in:  { id, bitmap: ImageBitmap (the frame on black, or on its single background), white: ImageBitmap | null

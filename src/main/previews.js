@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Rendering preset previews straight from Fusion (frame capture), the one-time preview cache and
 // temporary preview clips.
 

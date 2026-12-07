@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Every IPC channel the panel can call (see src/preload.js for the renderer side).
 
 const fs = require('fs');

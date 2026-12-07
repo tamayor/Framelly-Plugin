@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Resolve's scripting API cannot read or stop playback. Playback is recognised by the playhead moving between two
 // reads, and stopped through Resolve's Playback > Stop menu (or the K key as a fallback; needs macOS Accessibility).
 // Used before anything that depends on the playhead staying put (InsertFusionTitleIntoTimeline inserts AT the playhead).

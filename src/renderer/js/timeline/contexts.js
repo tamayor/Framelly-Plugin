@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // CTX: the Use (U) and Create (C) contexts the shared blocks are mounted in, and syncing their models.
 
 const CTX = {

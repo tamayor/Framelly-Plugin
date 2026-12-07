@@ -1,3 +1,4 @@
+# STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 """Subject matte for Spotlight (src/main/spotlight.js): Robust Video Matting (ONNX, MobileNetV3) on the footage frames,
 written as RGBA cut-outs (the footage where the person is, transparent elsewhere) plus the numbers the panel needs to
 place the big word behind the head.

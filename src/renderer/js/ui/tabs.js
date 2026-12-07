@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Tab bars and segmented controls: one button per value, the root gets data-<key>=<value> (CSS shows the matching
 // section), the active button gets `.on` and aria-selected. Use this for every sub-tab bar.
 //

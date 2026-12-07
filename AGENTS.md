@@ -4,6 +4,11 @@ Read this before adding or editing code. The codebase is being refactored into l
 `../FULLSTACK_REFACTORING_PLAN.md`, each with a Progress section). Every change should use the shared modules below
 instead of writing its own copy, and put new code in the layer it belongs to.
 
+**Read [STABILITY.md](STABILITY.md) first.** It marks each module STABLE (settled: don't edit unless the task is
+about that file and the owner OKs it), FRAGILE (talks to Resolve; a mistake can freeze Resolve: one change at a time,
+perf log on, tested in Resolve, never as a side effect) or ACTIVE (normal work), and lists the freeze guards that must
+stay in place. Source files carry a matching `STABILITY:` header on their first lines.
+
 ## Always
 
 - Run `npm run check` (ESLint, load order, Inspector safety) and `npm test` (main, renderer and Python tests).

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // The installer's "keep it current" steps without its window: for each item that is already set up (or required) and
 // now reports "update", run its install. Items that were never installed are left alone, so this never adds an engine.
 //   npm run update                 (in the code folder) after moving/renaming the main folder or changing the code

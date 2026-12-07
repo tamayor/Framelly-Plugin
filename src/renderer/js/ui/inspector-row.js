@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Inspector control rows shared by the panel's cards. A row is controlled: it shows the value it is given and reports
 // changes through callbacks; it never reads `state` or storage.
 //

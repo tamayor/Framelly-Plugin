@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Library actions invoked from the panel: creating presets (from files or the timeline), variants,
 // editing, tags, ordering, removal / revert and per-preset sounds.
 

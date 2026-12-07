@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Keeps --fill (how far along the slider is, in %) on every range input, for the filled line in css/sliders.css.
 // Covers the user dragging (input events), code setting .value (the setter is wrapped: no event fires then),
 // and sliders added later or whose min / max / value attributes change.

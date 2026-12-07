@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // What the automation tools share for one session: the clips they placed (so remove_placed / list_placed find them
 // again, and per-row sounds re-placed after a timing change keep their ids), the current timeline, and waiting until
 // the panel is not placing something itself.
@@ -11,10 +12,11 @@ const placed = [];      // clips placed through automation this session: { itemI
 const lock = { holds: 0, flag: 0 };
 const holder = new AsyncLocalStorage();
 
-module.exports = { currentTimeline, otherHold, placed, subtitleAt, swapAudioIds, waitFree };
+module.exports = { backgroundHeld, currentTimeline, otherHold, placed, subtitleAt, swapAudioIds, waitFree };
 
 const state = require('./state');
 const { getProject, getSubtitles, timelineMeta } = require('./resolve');
+const { backgroundPaused } = require('./resolve-load');      // it requires only the shared state: no cycle
 
 function swapAudioIds(from, to) {
     for (const rec of placed) {
@@ -44,6 +46,11 @@ async function subtitleAt(tl, n) {
 function holding() { const h = holder.getStore(); return !!(h && h.active); }
 // An automation tool call outside this call chain holds the lock (apply.js waits for it before a panel placement).
 function otherHold() { return lock.holds > 0 && !holding(); }
+
+// Freeze guard (2026-12-04 hang, 2026-12-07 crash): the one pause rule for the background Fusion readers (seg-watch.js,
+// effect-presets.js fxGet): resolve-load.js backgroundPaused (quitting, project settling, Fusion helper down), or an
+// MCP tool holding the automation lock (place_stack runs with state.applying clear between placements). -> reason or ''.
+function backgroundHeld() { return backgroundPaused() || (otherHold() ? 'mcp-tool' : ''); }
 function busy() {
     // inside a hold: another holder cannot be running, but the panel can still be applying (apply.js does not take the
     // lock), so a nested wait (auto-place.js inside place_stack) still waits for it, unless this hold set the flag itself

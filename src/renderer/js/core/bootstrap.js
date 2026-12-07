@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Panel bootstrap: global error logging, the DOM shortcut $, the shared `state` object and tab switching.
 
 window.addEventListener('error', (e) => {

@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Install Framelly: a small window with a checklist and an Install button.
 // The app sits in Installers/ inside the code folder ("Framelly"); the data folder ("Framelly Source Assets") is the
 // code folder's sibling. While developing it runs from installer/ with `npm start`.

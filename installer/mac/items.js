@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // What the installer sets up on macOS besides the panel: saved paths, Claude Code, tools and engines.
 // Each item has detect() and install(); see shared/items.js for what detect() returns.
 // The engines mirror what the panel installs on first use. Their source of truth is named beside each item.

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Framelly MCP server (stdio, no dependencies).
 // Lets Claude Code animate a Resolve timeline's subtitles with your presets, through the open plugin panel.
 //

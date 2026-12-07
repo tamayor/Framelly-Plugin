@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Reading Fusion .setting / .comp files: animation keyframes, Text+ styling, and the Text+ / template
 // nodes a preset contains, plus converting a panel text design back into Fusion input values.
 

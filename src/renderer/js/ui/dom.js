@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Building DOM nodes. Every panel file uses this one helper instead of its own (the old mk / brEl / ccEl).
 //
 //   createEl('div', 'cc-head', 'Gradient')                 tag, class name, text

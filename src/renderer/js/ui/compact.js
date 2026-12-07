@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Compact mode: a denser panel for small windows (css/compact.css does the styling).
 // It switches on by itself when the window is narrower than COMPACT_W or shorter than COMPACT_H.
 // localStorage 'sa.compact' = 'on' | 'off' forces it either way ('auto' or unset = by window size).

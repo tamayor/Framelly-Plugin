@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Idle handling (minimized / parked window) and the live-subtitle poll loop (tick).
 
 // ---------------------------------------------------------------- minimized: real-time rendering paused

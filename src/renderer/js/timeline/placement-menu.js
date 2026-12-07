@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Placement (Settings sheet > Placement; track / lock options, remembered per computer).
 
 // ---- Placement options (all off by default; remembered per computer). loopOn is shown under App > Resolve.

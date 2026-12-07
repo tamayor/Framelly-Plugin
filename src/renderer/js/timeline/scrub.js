@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Scrubbing: stepping through the preview frame by frame (with audio).
 
 // ---------------------------------------------------------------- scrubbing: step through the preview frame by frame

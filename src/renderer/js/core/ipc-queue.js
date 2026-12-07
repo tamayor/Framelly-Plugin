@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Sending a value to Resolve while it changes (slider drag, typing) without flooding the bridge: changes are merged
 // and sent at most every `ms`. Use this instead of a private setTimeout/clearTimeout pair.
 //

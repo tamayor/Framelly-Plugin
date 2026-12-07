@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Small floating popovers: menus, confirm and new-tag popovers.
 
 // ---------------------------------------------------------------- small floating popovers (menus, new tag)

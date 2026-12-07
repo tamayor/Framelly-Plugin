@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Second wake for freshly placed titles. Resolve can render a title's effects (Follower reveals and fly-ins,
 // Transform/Displace/noise wiggles, any FX in the template) as blank or static right after the comp is
 // inserted: the refresh apply() sends 120 ms after insertion sometimes lands while Resolve is still loading the

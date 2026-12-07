@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Subtitle clip colours from the saved project database.
 // Resolve's scripting API returns "" from GetClipColor() for subtitle items (it works for video items), but the colour
 // IS saved: each timeline item can own a BtLockableBlob row whose last byte is the clip colour code. This reads a

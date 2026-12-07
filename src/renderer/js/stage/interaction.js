@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Stage interaction: hit-testing, dragging / rotating / scaling text, and play-button state.
 
 // Pointer position in canvas pixels (the canvas fills its element box with matching aspect ratio).

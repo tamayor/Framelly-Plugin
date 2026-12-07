@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Preview stage images: frame caches, keyed (transparent) frames and transform helpers.
 
 // ---------------------------------------------------------------- preview (live timeline frame + overlay + placement)

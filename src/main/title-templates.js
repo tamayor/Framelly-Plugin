@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Presets as Resolve title templates.
 //
 // Every preset is written to Resolve's Titles folder as a Fusion title template and inserted by name, so the placed

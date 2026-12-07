@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Windows: where Resolve keeps things and how the panel gets into its plugin folder.
 // Only the panel is installed here: the plugin's Claude Code connection, tools and engines use macOS tools.
 

@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // The panel itself: the one item every platform installs. The files are the same everywhere; where they go and how
 // they get there is the platform's part (placePlugin in mac/platform.js and windows/platform.js).
 

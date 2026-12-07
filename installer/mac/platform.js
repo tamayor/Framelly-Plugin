@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // macOS: where Resolve keeps things, how the panel gets into its system folder, and how Resolve is quit.
 // RESOLVE_APP mirrors src/main/config.js.
 

@@ -71,3 +71,24 @@ test('a copy deleted by hand is not put back; the others still move', async () =
     assert.equal(next.failed, 0);
     assert.deepEqual([b1.start, b3.start], [100, 140]);
 });
+
+// Freeze guard (2026-12-04 hang): with promiseApi off GetRightOffset returns a plain number, and the old
+// `GetRightOffset().catch(...)` threw a TypeError, so a copy that could not grow sent the whole set to delete + append.
+test('a copy already at its full length that cannot grow stays put (sync GetRightOffset, no re-place)', async () => {
+    const tl = makeTimeline({ tracks: { audio: [[
+        { id: 'c1', start: 100, end: 120, rightOffset: 0 },
+        { id: 'c2', start: 120, end: 140, rightOffset: 0 }
+    ]] } });
+    movable(tl);
+    tl.DeleteClips = () => { throw new Error('no delete expected'); };
+    const text = makeItem({ id: 'txt3', start: 100, end: 200 });
+    RS.rowSfxSet('txt3', { layer, end: 100, track: 1, frames: [0, 20], ids: ['c1', 'c2'], rows: [0, 1] });
+    // row 1 moves later and its 'clip' length would grow to 70 frames, more than the sound has
+    const r = await withRows([0, 30], () => RS.refitRowSfx(tl, null, { fps: 25 }, text, 'txt3', false));
+    assert.equal(r.failed, 0);
+    assert.deepEqual(r.swaps, []);
+    assert.deepEqual(tl.tracks.audio[0].items.map(x => x.id), ['c1', 'c2']);
+    const [c1, c2] = tl.tracks.audio[0].items;
+    assert.deepEqual([c1.start, c1.end], [100, 120]);
+    assert.deepEqual([c2.start, c2.end], [130, 150]);
+});

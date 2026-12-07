@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Use tab: "Clip controls", the preset add-ons of the clip being worked on (selected, else under the playhead) -
 // Box Width / Height / X / Y, Highlight Color, Row Gap / Justify / X / Y, Text In Pill Colour, Kinetic settings...
 // They are hidden in Resolve's Inspector and edited here (src/main/clip-controls.js reads which controls the clip's

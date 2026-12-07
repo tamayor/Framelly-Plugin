@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Cleanup on exit and auto-quitting when DaVinci Resolve closes.
 
 module.exports = {
@@ -19,19 +20,25 @@ const { dlog } = require('./log');
 // own In/Out are put back. That has to finish BEFORE the Resolve connection is torn down, so it is awaited (capped,
 // in case Resolve itself is gone). Concurrent calls (window close, beforeunload, before-quit) share one run.
 let cleanupRun = null;
-// Set when the quit is because Resolve itself is going (quitTrace): then Resolve's menus are not clicked any more.
-let resolveGoing = false;
+// state.resolveGoing is set when the quit is because Resolve itself is going (quitTrace, ResolveQuit): then Resolve's
+// menus are not clicked, and the polls, background readers, MCP tools and preview updates stop calling Resolve
+// (the guarded paths are listed in STABILITY.md).
 function cleanup() {
     if (cleanupRun) return cleanupRun;
     cleanupRun = (async () => {
         // A preview move / placement still running (state.applying) is waited for first: it may be about to put the
         // preview's sound on the timeline, and removing the preview before that would leave the sound behind.
-        if (state.liveSession || state.applying) {
+        // Freeze guard (2026-12-04 hang): not when Resolve itself is going. It has already unlocked the project, so the
+        // restore cannot land, and a WI call into a quitting Resolve blocked the main thread for good (the 10 s race
+        // below cannot fire then). The preview's clips stay in the on-disk registry (live-preview.js regAdd) and the
+        // registry sweep (sweepTempClips, run at the start of the next preview, previews.js, and placement, apply.js)
+        // removes them next time.
+        if (!state.resolveGoing && (state.liveSession || state.applying)) {
             const run = (async () => { await waitIdle(6000); await liveRemove('restore'); })();
             try { await Promise.race([run, new Promise(r => setTimeout(r, 10000))]); } catch (e) { /* the sweep removes it next time */ }
         }
         // The preview's Playback > Loop is turned back off (only when the plugin turned it on: otherwise no-op), capped.
-        if (!resolveGoing) {
+        if (!state.resolveGoing) {
             try { await Promise.race([loopRestore(), new Promise(r => setTimeout(r, 3000))]); } catch (e) { /* ignore */ }
         }
         if (state.resolveWatchTimer) { clearInterval(state.resolveWatchTimer); state.resolveWatchTimer = null; }
@@ -82,7 +89,11 @@ let lastPgrep = 0;
 function watchResolve() {
     try {
         if (typeof WorkflowIntegration.RegisterCallback === 'function') {
-            const ok = WorkflowIntegration.RegisterCallback('ResolveQuit', () => quitTrace('resolve-quit-callback'));
+            const ok = WorkflowIntegration.RegisterCallback('ResolveQuit', () => {
+                // Freeze guard (2026-12-04 hang): first thing, so no poll / reader starts another Resolve call
+                state.resolveGoing = true;
+                quitTrace('resolve-quit-callback');
+            });
             dlog('ResolveQuit callback registered', ok);
         }
     } catch (e) { /* the polls below still catch it */ }
@@ -92,7 +103,10 @@ function watchResolve() {
 
 function checkResolveAlive(force) {
     if (state.isQuitting) return;
-    // 1. If launched as a child of Resolve, auto-close immediately if the parent process exited
+    // 1. If launched as a child of Resolve, auto-close immediately if the parent process exited.
+    // Note (2026-12-04 hang investigation): in this install the panel's ppid is 1 (launchd) even while Resolve runs, so
+    // INITIAL_PPID is 1 and this check never fires; the ResolveQuit callback and the pgrep below are what notice a quit.
+    // Left as is (it still works where Resolve is the real parent).
     if (INITIAL_PPID > 1 && (process.ppid !== INITIAL_PPID || !isPidAlive(INITIAL_PPID))) {
         if (state.hasSeenResolve) {
             quitTrace('parent-gone', { ppid: process.ppid, initial: INITIAL_PPID });
@@ -135,5 +149,7 @@ let resolvePid = 0, pgrepMisses = 0;
 function quitTrace(reason, meta, quit = true) {
     try { require('./perf').record('quit.' + reason, 0, meta); } catch (e) { /* ignore */ }
     dlog('[quit]', reason, meta || '');
-    if (quit) { resolveGoing = true; quitPlugin(); }
+    // Freeze guard (2026-12-04 hang): mark Resolve as going BEFORE quitPlugin, so poll() and the background readers
+    // (resolve-load.js backgroundPaused) stop calling into it while cleanup runs.
+    if (quit) { state.resolveGoing = true; quitPlugin(); }
 }

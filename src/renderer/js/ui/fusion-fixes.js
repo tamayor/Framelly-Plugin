@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Header "Fusion" button: the Fusion fixes applied to placed titles (src/main/fusion-fixes.js). Every change is saved
 // right away and sent to the Fusion helper.
 

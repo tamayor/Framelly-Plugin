@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Bridge between the panel (src/renderer) and the main process (src/main). IPC channels: src/main/ipc.js.
 const { contextBridge, ipcRenderer, webUtils } = require('electron/renderer');
 

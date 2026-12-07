@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Connection to DaVinci Resolve, timeline metadata, timecode <-> frame conversion, subtitle track reading
 // and timeline item lookups by id.
 
@@ -42,6 +43,13 @@ async function getResolve() {
             const ok = await WorkflowIntegration.Initialize(PLUGIN_ID);
             if (!ok) throw new Error('Could not connect to DaVinci Resolve (is this Resolve Studio?)');
             obj = await WorkflowIntegration.GetResolve();
+            // Freeze guard (2026-12-04 hang): the blocking API has no timeout by default, so one call Resolve never
+            // answers (it was quitting) froze the panel for good. perf.json apiTimeoutSec > 0 sets one; default 0 = off
+            // until benchmarked in Resolve (a timed-out call may still run inside Resolve while JS moves on).
+            const apiTimeout = PERF.getPerf().apiTimeoutSec;
+            if (apiTimeout > 0) {
+                try { if (typeof WorkflowIntegration.SetAPITimeout === 'function') WorkflowIntegration.SetAPITimeout(apiTimeout); } catch (e) { /* optional */ }
+            }
         }
         if (!obj) throw new Error('Could not get the Resolve object');
         state.resolveObj = obj;

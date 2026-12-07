@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Sound-effect files: the originals library, saving trimmed / attached clips, and reading audio for the panel.
 // Like presets/current + presets/original, sounds live in two folders:
 //   sounds/original/  the preserved originals (the SFX Originals Library; a preset's `sfxOrig`)    = SFX_ORIG_DIR

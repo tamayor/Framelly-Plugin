@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Regrouping consecutive subtitles into phrases by thought.
 // Resolve's subtitle cuts often fall mid-thought ("If this is the bar then it's" / "fine, but the bar is this.").
 // Given the subtitles and the phrases they should read as ("If this is the bar then" / "it's fine, but the bar is

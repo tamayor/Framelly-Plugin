@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // The Settings sheet (header gear): Style | Placement | App. Its controls keep their own ids and are wired by their
 // features (design/, timeline/placement-menu.js, ui/fusion-fixes.js, ui/compact.js); this file only opens, closes and
 // switches panes.

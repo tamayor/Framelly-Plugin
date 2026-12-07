@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // The panel window: creation, remembered size / position, always-on-top and layout-mode resizing.
 
 module.exports = {

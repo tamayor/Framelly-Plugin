@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // System font discovery and copying the fonts a preset uses into the library.
 
 module.exports = {

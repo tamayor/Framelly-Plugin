@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Animation timing bar (js/timeline/anim-timing.js), the pure part: editing a range and snapping a pointer to the
 // nearest magnet. No DOM: the lane's width and the pointer's x in it are passed in. Tested in test/renderer/anim-timing.test.js.
 //

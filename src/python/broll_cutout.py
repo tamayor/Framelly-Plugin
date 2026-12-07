@@ -1,3 +1,4 @@
+# STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 """B-roll helpers on the subject matte (src/main/broll-footage.js), run in the app's tracker venv (OpenCV + numpy).
 
 Reads one JSON line on stdin and prints one JSON line:

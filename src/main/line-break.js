@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Phrase-aware line breaks for multi-line captions (rules after kajisho5/ffmpeg-skill's caption wrapper, MIT):
 // - a break after punctuation is the good break;
 // - an article, preposition, possessive or joiner belongs to the phrase that FOLLOWS it, so it opens the next line

@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // The plugin's names on disk and in Resolve.
 //
 // The plugin was called "El Subtitle Animator" before it became "Framelly". Anything made from now on gets the

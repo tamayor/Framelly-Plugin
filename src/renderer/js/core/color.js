@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Colour conversions shared by the whole panel. Fusion and Resolve speak in 0..1 RGB channels, colour inputs in
 // "#rrggbb": convert here, never with a private copy in a feature file.
 //

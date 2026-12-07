@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Effect presets: Stop Motion, Wiggle and Glitch as Resolve Fusion *effects* (Edit/Effects/Framelly/*.setting),
 // so they go on any timeline clip - a video, a plain title or a placed text preset - with TimelineItem.AddEffect.
 // Each effect is its own comp on the clip (not the title's comp), so a title's Inspector is never touched.
@@ -458,6 +459,11 @@ let fxGetCache = null;
 async function fxGet() {
     const state = require('./state');
     if (state.applying || require('./resolve-load').resolveBusy()) return { busy: true };
+    // Freeze guard (2026-12-04 hang, 2026-12-07 crash): fx_get polls every 0.7 s and was still reading comps while
+    // Resolve quit / switched project. Skip while Resolve is going or settling, the Fusion helper is not answering
+    // (backgroundPaused, resolve-load.js), or an MCP tool holds the automation lock: auto-session.js backgroundHeld,
+    // the same rule seg-watch.js uses.
+    if (require('./auto-session').backgroundHeld()) return { busy: true };
     ensureInstalled();
     if (fxGetCache && Date.now() - fxGetCache.at < 400) return fxGetCache.res;
     if (fxGetInflight) return fxGetInflight;

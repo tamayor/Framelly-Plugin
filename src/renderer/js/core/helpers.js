@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Small shared helpers: library lookups, file URLs, audio playback, debounce, drop zones.
 
 // ---------------------------------------------------------------- helpers

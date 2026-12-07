@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Planning a placement for the automation tools (automation.js, auto-place.js), without touching Resolve: which presets
 // the rules' tags allow, what each preset offers, how a MultiText subtitle splits into rows, what apply() gets per
 // text node, and how big the text lines will be for the layout fit. Tested in test/main/auto-plan.test.js.

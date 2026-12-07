@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Instant name tooltip for the numbered gallery dots (Text presets, Effects, B-roll).
 // The native title tooltip waits about a second; this one shows on hover with no delay.
 (function () {

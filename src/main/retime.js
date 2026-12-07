@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // "Animation Frames" retiming, added to every preset when it is saved into the library (see expandToolsInFile).
 //
 // A Follower's timing is hard to read: the last letter lands at <per-letter animation> + <delay> x (letters - 1).

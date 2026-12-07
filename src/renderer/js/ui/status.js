@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Status lines and toasts for every tab, in one place.
 //
 //   showStatus(msg, kind, { target, clearAfter, fadeInCompact })

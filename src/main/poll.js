@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Following the playhead: the panel's periodic poll, idle / parked state, live frame grabs and seeking.
 
 module.exports = {
@@ -34,10 +35,21 @@ const SEL_EVERY_MS = 500, TRACK_ON_MS = 2000;
 let selCache = { at: 0, tlName: null, sub: null, liveSel: false };
 let trackOn = { at: 0, tlName: null, map: new Map() };
 let inflight = null;
+// Freeze guard (2026-12-07 crash): the project the last poll saw (its name; undefined = not read yet). A change, or the
+// project / timeline going away, starts a settle window in which background Fusion readers stay off (state.resolveSettleUntil).
+let lastProjectKey;
+const SETTLE_MS = 5000;
+function noteProject(key) {
+    if (lastProjectKey !== undefined && (key === null || key !== lastProjectKey)) state.resolveSettleUntil = Date.now() + SETTLE_MS;
+    lastProjectKey = key;
+}
 
 // Several polls arriving while one is still being answered (Resolve busy) share that answer instead of stacking up.
 let lastPollAt = 0;
 function poll(event, force) {
+    // Freeze guard (2026-12-04 hang): once the plugin or Resolve is quitting, no more WI calls. A call into a Resolve
+    // that is shutting down blocked the main thread for good (the panel froze until force-quit).
+    if (state.isQuitting || state.resolveGoing) return state.lastPoll || { ok: false, reason: 'Resolve is closing' };
     if (state.applying && state.lastPoll) return state.lastPoll;
     if (state.appIdle && state.lastPoll && !force) return state.lastPoll;
     if (inflight && !force) return inflight;
@@ -52,10 +64,14 @@ async function pollInner(force) {
     const sp = PERF.span('poll');
     try {
         const project = await getProject();
-        if (!project) return { ok: false, reason: 'Open a project in Resolve' };
+        if (!project) { noteProject(null); return { ok: false, reason: 'Open a project in Resolve' }; }
+        // Freeze guard (2026-12-07 crash): one cheap call to tell a project switch (Project Manager) from the same project
+        let pKey = '';
+        try { pKey = String(await project.GetName() || ''); } catch (e) { /* unknown: treated as a change only if it differs */ }
+        noteProject(pKey);
         const t0 = Date.now();
         const tl = await project.GetCurrentTimeline();
-        if (!tl) return { ok: false, reason: 'Open a timeline in Resolve' };
+        if (!tl) { noteProject(null); return { ok: false, reason: 'Open a timeline in Resolve' }; }
         const tlName = await tl.GetName();
         noteResolveLatency(Date.now() - t0, 2);
         noteTimeline(project, tl, tlName);      // the timing bar, Clip controls and seg-watch reuse it (resolve.js currentTimeline)
@@ -150,6 +166,8 @@ async function pollInner(force) {
 
 // ------------------------------------------------------------------ live frame and seeking
 async function liveFrame(event, frame) {
+    // Freeze guard (2026-12-07 review): no frame grabs (a Fusion render in Resolve) once Resolve or the plugin is quitting
+    if (state.isQuitting || state.resolveGoing) return { ok: false, busy: true };
     if (state.applying) return { ok: false, busy: true };
     // Crisp preview frame capped at 1280 to prevent IPC flooding, memory bloat, and renderer process crashes
     const res = await bridgeCall('live_frame', { frame, maxDim: 1280 }, 15000);

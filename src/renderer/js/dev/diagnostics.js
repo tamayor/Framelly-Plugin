@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Diagnostics: what the viewer is showing, logged every 2 s.
 
 // ---------------------------------------------------------------- diagnostics: what the viewer is showing, every 2 s

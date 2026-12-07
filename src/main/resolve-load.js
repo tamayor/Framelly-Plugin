@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // How busy Resolve is right now, judged from the poll's own cheap calls (GetCurrentTimeline / GetName).
 // An idle Resolve answers a script call in well under 1 ms. While it renders something heavy every frame (playback, or
 // a clip with several effect presets stacked) it answers ONE call per frame: every call then takes ~40 ms at 25 fps.
@@ -5,6 +6,8 @@
 // state) made ~25 calls a second, which at 40 ms each is all of Resolve's script time: Resolve and the panel froze
 // (perf summary 2026-11-10: sub.full 41 s, controls_get waiting 39 s, every resolve.* call 40.0 ms for 7 minutes).
 // While busy() is true those readers wait; the poll itself slows to BUSY_POLL_MS. User actions (place, toggles) still run.
+
+const state = require('./state');      // requires nothing itself, so no require cycle
 
 const BUSY_PER_CALL_MS = 15;      // ms per call at or above which a sample counts as busy (idle ~0.1-1 ms, busy ~40)
 const FAST_PER_CALL_MS = 5;       // a sample this fast ends the busy state
@@ -44,4 +47,16 @@ function probeDue() {
     return true;
 }
 
-module.exports = { noteResolveLatency, resolveBusy, probeDue, BUSY_POLL_MS };
+// Freeze guard (2026-12-04 hang, 2026-12-07 crash): why background readers (pollers, seg-watch, effect state) should
+// not call Resolve or the Fusion helper right now, or '' when they may. Callers return their usual busy / skip answer.
+// Only the shared state is read: this module must not pull in auto-session.js (a require cycle), so callers check otherHold
+// themselves.
+function backgroundPaused() {
+    if (state.isQuitting) return 'quitting';
+    if (state.resolveGoing) return 'resolve-going';
+    if (Date.now() < (state.resolveSettleUntil || 0)) return 'project-settling';
+    if (state.bridgeDown) return 'bridge-down';
+    return '';
+}
+
+module.exports = { backgroundPaused, noteResolveLatency, resolveBusy, probeDue, BUSY_POLL_MS };

@@ -1,3 +1,4 @@
+# STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 """Track Subject: follows one subject through a folder of exported frames (src/main/subject-track.js).
 
 Runs in the app's private tracker venv (OpenCV contrib + numpy), never in Resolve's Python. Input is one JSON line on

@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Framelly - DaVinci Resolve Studio Workflow Integration plugin.
 // Resolve loads this file (see manifest.xml); the main process lives in src/main/.
 

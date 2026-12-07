@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Drag-to-adjust number fields (like Resolve).
 
 // ---------------------------------------------------------------- drag-to-adjust number fields (like Resolve)

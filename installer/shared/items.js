@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Everything the installer can set up here: the panel, then what this platform adds (mac/items.js; none on Windows).
 // Each item has a detect() (what is on this computer now) and an install(). detect() returns { state, note }:
 //   ok       nothing to do            missing   not installed

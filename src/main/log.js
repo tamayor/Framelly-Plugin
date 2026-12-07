@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Debug log (enabled with SA_DEBUG=1), written to _debug/preview-log.txt.
 
 module.exports = {

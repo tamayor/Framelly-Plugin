@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // The main action: turn the current subtitle into an animated Text+ clip with its sound effect(s).
 
 module.exports = {

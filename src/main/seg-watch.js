@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Inspector timing sliders of the segment MultiText presets (Upper / Emphasis / Lower Start and End), and the
 // Kinetic Cloud / Lines timing (their row pop-ins are keyframes too, see fusion_bridge.key_kinetic).
 //
@@ -39,8 +40,16 @@ function panelFocused() {
 const notSegment = new Set();      // clip ids that hold no segment preset (never asked again this session)
 let busy = false;
 
+// Freeze guard (2026-12-04 hang, 2026-12-07 crash): no Fusion reads while Resolve is quitting / crashed, settling after a
+// project switch (Fusion closes the old project's comps then), or while the Fusion helper is not answering
+// (backgroundPaused, resolve-load.js). Also stand down while an MCP tool holds the automation lock (place_stack runs
+// with state.applying clear between its placements). The rule is auto-session.js backgroundHeld (shared with fxGet);
+// auto-session is required here, not at the top, to avoid a cycle.
+function paused() { return !!require('./auto-session').backgroundHeld(); }
+
 async function tick() {
     if (busy || state.applying || state.isQuitting || !state.hasSeenResolve) return;
+    if (paused()) return;       // Freeze guard (see paused()): not even the resolveBusy probe below
     if (resolveBusy()) {
         // Resolve answering one call per frame: no reading, only a timed test call now and then (resolve-load.js)
         if (probeDue()) {
@@ -84,7 +93,7 @@ async function tick() {
         lastKeyedAt = Date.now();
         const ids = await Promise.all(keyed.map(c => Promise.resolve(c.GetUniqueId()).then(String).catch(() => '')));
         for (let k = 0; k < keyed.length; k++) {
-            if (state.applying) return;
+            if (state.applying || paused()) return;      // Freeze guard: a quit / project switch can start mid-tick
             const id = ids[k];
             if (!id || notSegment.has(id)) continue;
             const r = await bridgeCall('seg_watch', { item: id }, 4000);
@@ -144,7 +153,10 @@ let lastGlassGc = 0;
 function markSegSweepHot() { state.segSweepHot = Date.now(); }
 
 async function sweep() {
+    // sweepBusy is the in-flight guard: the 1 s interval (and the 1.5 s start-up timeout) never start a second sweep
+    // while one is still waiting on the bridge (a seg_sweep batch can take its full 20 s when Fusion is not answering).
     if (sweepBusy || busy || state.applying || state.isQuitting || !state.hasSeenResolve || resolveBusy()) return;
+    if (paused()) return;       // Freeze guard (see paused())
     if (getFixes().inspectorTimingWatch === false) return;
     const hot = Date.now() - (state.segSweepHot || 0) < HOT_FOR_MS;
     if (Date.now() - lastSweepAt < (hot ? SWEEP_HOT_MS : SWEEP_MS)) return;
@@ -174,7 +186,7 @@ async function sweep() {
             }
         }
         for (let k = 0; k < todo.length; k += SWEEP_BATCH) {
-            if (state.applying || state.isQuitting) return;
+            if (state.applying || state.isQuitting || paused()) return;      // Freeze guard: re-checked per batch
             const part = todo.slice(k, k + SWEEP_BATCH);
             const r = await bridgeCall('seg_sweep', { items: part.map(x => x.id) }, 20000);
             sent += part.length;
@@ -190,7 +202,8 @@ async function sweep() {
         if (seen.size > 2000) seen.clear();
         // Glass Blur captions deleted by hand: their ELSA Glass effects come off the footage (fusion_bridge.glass_gc;
         // reads only when glass.json lists captions for this timeline). At most every GLASS_GC_MS.
-        if (!state.applying && Date.now() - lastGlassGc >= GLASS_GC_MS) {
+        // Freeze guard: glass_gc walks footage clips' Fusion effects, so it waits out a quit / project switch too
+        if (!state.applying && !paused() && Date.now() - lastGlassGc >= GLASS_GC_MS) {
             lastGlassGc = Date.now();
             const fs = require('fs');
             const glassFile = require('./names').glassRegistryFile();   // where fusion_bridge.py keeps it

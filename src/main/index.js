@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Main-process entry point: process-level error guards, app lifecycle hooks and start-up.
 
 const { app } = require('electron');

@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Fusion helper: a long-running Python process (python/fusion_bridge.py) that performs the Fusion operations
 // the Workflow Integration API cannot. Requests are JSON lines matched to replies by id.
 //
@@ -13,6 +14,10 @@
 // later, writes included, after their callers were told they failed. A helper that has not answered after DRAIN_MS
 // is killed and a fresh one takes the queue. A stuck render (capture) is killed at once.
 // perf.json renderProcess: a second helper takes the renders (capture / live_frame), so they never hold up the rest.
+// Circuit breaker (freeze guard, 2026-12-07): after a Resolve crash Fusion scripting can stay unreachable for minutes
+// (an orphaned script server). Two timeouts in a row set state.bridgeDown; background reads then fail at once instead
+// of queueing behind 30 s drains, the helper is respawned at most once per RESPAWN_GAP_MS, and one ping probes it at
+// most every PROBE_GAP_MS. Any answer from the helper clears it. Writes already queued or in flight are left alone.
 
 module.exports = {
     bridgeCall, bridgeLane
@@ -37,6 +42,22 @@ const COALESCE = new Set(['fx_get', 'seg_watch', 'controls_get', 'timing_get', '
 const RENDER_OPS = new Set(['capture', 'live_frame', 'timeline_frames']);
 const MAX_WAIT_CAP_MS = 60000;
 const DRAIN_MS = 30000;
+// Freeze guard (2026-12-07 hang): circuit breaker settings, see the header.
+const BREAKER_TIMEOUTS = 2;            // consecutive timeouts that open the breaker
+const RESPAWN_GAP_MS = 20000;          // while open: no more than one new helper per 20 s
+const PROBE_GAP_MS = 20000;            // while open: one ping probe per 20 s at most
+const PROBE_TIMEOUT_MS = 10000;
+const BREAKER_MSG = 'Fusion scripting is not answering';
+// the background readers that poll on their own (seg-watch.js, effect-presets.js, anim-timing, Inspector read-outs):
+// they fail fast while the breaker is open. User-started ops still go through (and their answer closes it).
+const BACKGROUND_OPS = new Set(['seg_watch', 'seg_sweep', 'fx_get', 'glass_gc', 'timing_get', 'controls_get']);
+// Freeze guard (2026-12-07 review): background by op name unless the caller says so (bridgeCall opts.background).
+// timing_get is also read by set_timing and by placement (row-sfx.js rowFramesFor): those pass background: false, so
+// an open breaker does not turn them into "no timing slider" / missing row sounds without even asking the helper.
+function isBackground(job) {
+    if (job.probe) return false;
+    return job.background === undefined ? BACKGROUND_OPS.has(job.op) : !!job.background;
+}
 
 function bridgeLane(op) { return LANE_OF[op] === undefined ? 1 : LANE_OF[op]; }
 
@@ -58,6 +79,87 @@ class Helper {
         this.drainSince = 0;
         this.drainOp = '';
         this.drainTimer = null;
+        // Freeze guard (2026-12-07 hang): circuit breaker bookkeeping (only the main helper drives state.bridgeDown)
+        this.timeouts = 0;         // consecutive requests that timed out
+        this.lastSpawn = 0;        // Date.now() of the last start()
+        this.lastProbe = 0;        // Date.now() of the last breaker ping probe
+        this.respawnTimer = null;
+        this.probeTimer = null;    // while open: pings on a timer (probeLoop), not only when a background read asks
+    }
+
+    // Freeze guard (2026-12-07 hang): is the breaker open for this helper? The render helper never opens it.
+    down() { return this.slot === 'bridge' && !!state.bridgeDown; }
+
+    // Freeze guard: the helper answered a request, so Fusion scripting works: reset the breaker.
+    answered() {
+        this.timeouts = 0;
+        if (this.slot === 'bridge' && state.bridgeDown) {
+            PERF.record('bridge.breakerClosed', Date.now() - state.bridgeDown);
+            state.bridgeDown = 0;
+        }
+        this.stopProbeLoop();
+    }
+
+    // Freeze guard (2026-12-07 review): while the breaker is open the main background readers do not reach enqueue()
+    // at all (resolve-load.js backgroundPaused returns 'bridge-down'), so a probe that waited for them never came and
+    // the breaker stayed open for good. A timer pings every PROBE_GAP_MS until an answer closes it (answered) or the
+    // plugin / Resolve is quitting.
+    probeLoop() {
+        if (this.probeTimer || this.slot !== 'bridge') return;
+        this.probeTimer = setInterval(() => {
+            if (!state.bridgeDown || state.isQuitting || state.resolveGoing) { this.stopProbeLoop(); return; }
+            this.probe();
+        }, PROBE_GAP_MS);
+        if (this.probeTimer.unref) this.probeTimer.unref();
+    }
+
+    stopProbeLoop() {
+        if (this.probeTimer) { clearInterval(this.probeTimer); this.probeTimer = null; }
+    }
+
+    // Freeze guard: a request timed out. The second in a row opens the breaker and drops the queued background
+    // reads (reads only: queued and in-flight writes are never cancelled here).
+    timedOut(job) {
+        PERF.record('bridge.timeout.' + job.op, job.timeoutMs);
+        this.timeouts++;
+        if (this.slot !== 'bridge' || this.timeouts < BREAKER_TIMEOUTS || state.bridgeDown) return;
+        state.bridgeDown = Date.now();
+        PERF.record('bridge.breakerOpen', this.timeouts);
+        this.probeLoop();      // freeze guard: see probeLoop()
+        for (const q of this.queue) {
+            for (let i = q.length - 1; i >= 0; i--) {
+                // a coalesced foreground caller (a waiter) keeps the job queued
+                if (isBackground(q[i]) && (q[i].waiters || []).every(isBackground)) this.settle(q.splice(i, 1)[0], null, new Error(BREAKER_MSG));
+            }
+        }
+    }
+
+    // Freeze guard: while the breaker is open, one ping every PROBE_GAP_MS checks whether scripting is back.
+    probe() {
+        if (Date.now() - this.lastProbe < PROBE_GAP_MS) return;
+        if ((this.inflight && this.inflight.probe) || this.queue.some(q => q.some(j => j.probe))) return;
+        this.lastProbe = Date.now();
+        const job = {
+            op: 'ping', args: {}, lane: 0, timeoutMs: PROBE_TIMEOUT_MS, maxWaitMs: DRAIN_MS + PROBE_TIMEOUT_MS,
+            resolve: () => {}, reject: () => {}, queuedAt: Date.now(), key: 'probe', waiters: [], probe: true
+        };
+        this.enqueue(job);
+    }
+
+    // Freeze guard: start a helper unless the breaker is open and the last one started under RESPAWN_GAP_MS ago;
+    // then pump() is retried when the gap has passed. Returns whether a helper was started.
+    respawn() {
+        const wait = this.lastSpawn + RESPAWN_GAP_MS - Date.now();
+        if (this.down() && this.lastSpawn && wait > 0) {
+            if (!this.respawnTimer) {
+                this.respawnTimer = setTimeout(() => { this.respawnTimer = null; this.pump(); }, wait + 10);
+                if (this.respawnTimer.unref) this.respawnTimer.unref();
+            }
+            return false;
+        }
+        if (this.lastSpawn) PERF.record('bridge.respawn', this.down() ? 1 : 0);
+        this.start();
+        return true;
     }
 
     endDrain() {
@@ -78,6 +180,7 @@ class Helper {
         });
         this.buf = ''; this.err = '';
         this.endDrain();      // a new process has nothing of the old one's still running
+        this.lastSpawn = Date.now();      // freeze guard: respawn() spaces new helpers while the breaker is open
         const proc = spawn(pythonPath(), [BRIDGE_SCRIPT], { env });
         this.proc = proc;
         state[this.slot] = proc;
@@ -114,7 +217,13 @@ class Helper {
     }
 
     enqueue(job) {
-        if (!this.alive()) this.start();
+        // Freeze guard (2026-12-07 hang): breaker open: background reads fail at once (and trigger a ping probe)
+        if (this.down() && isBackground(job)) {
+            this.probe();
+            job.reject(new Error(BREAKER_MSG));
+            return;
+        }
+        if (!this.alive()) this.respawn();      // freeze guard: spaced while the breaker is open (was start())
         if (COALESCE.has(job.op)) {
             const same = this.queue[job.lane].find(j => j.key === job.key);
             if (same) { same.waiters.push(job); return; }
@@ -137,11 +246,12 @@ class Helper {
             this.proc = null; state[this.slot] = null;
             this.endDrain();
             try { if (old) old.kill('SIGKILL'); } catch (e) { /* ignore */ }
+            PERF.record('bridge.drainKill', DRAIN_MS);      // freeze guard: make the kill visible in the perf log
         }
         if (!this.alive()) {
             // the helper is gone (timed out and killed, or its pipe broke): a new one takes the jobs still queued
             if (!this.queue.some(q => q.length)) return;
-            this.start();
+            if (!this.respawn()) return;      // freeze guard: breaker open, the last helper started < 20 s ago
             if (!this.alive()) return;
         }
         let job = null;
@@ -156,6 +266,7 @@ class Helper {
             if (this.inflight !== job) return;
             this.inflight = null;
             this.settle(job, null, new Error('The Fusion helper did not answer'));
+            this.timedOut(job);      // freeze guard: count it for the circuit breaker
             if (job.op === 'capture') {      // a stuck render: the helper is killed and started fresh for the next job
                 const old = this.proc;
                 this.proc = null; state[this.slot] = null;
@@ -182,6 +293,7 @@ class Helper {
 
     onReply(msg) {
         if (this.draining !== null && msg.id === this.draining) {      // the timed-out request is done: the queue goes on
+            this.answered();      // freeze guard: late, but scripting answered
             this.endDrain();
             this.pump();
             return;
@@ -190,6 +302,7 @@ class Helper {
         if (!job || msg.id !== job.id) return;
         clearTimeout(job.timer);
         this.inflight = null;
+        this.answered();      // freeze guard: any reply (ok or error) means Fusion scripting is answering
         const ms = Date.now() - job.sentAt;
         PERF.record('bridge.' + job.op, ms, msg.ok ? undefined : { error: String(msg.error || '').slice(0, 120) });
         if (PERF.perfEnabled() && msg.perf && typeof msg.perf === 'object') {
@@ -219,7 +332,8 @@ function helperFor(op) {
     return helpers.bridge;
 }
 
-// opts: { lane: 0 | 1 | 2, maxWaitMs }. The timeout counts from the moment the request is sent to the helper.
+// opts: { lane: 0 | 1 | 2, maxWaitMs, background }. background (freeze guard): true / false overrides BACKGROUND_OPS for
+// the circuit breaker (isBackground). The timeout counts from the moment the request is sent to the helper.
 function bridgeCall(op, args, timeoutMs, opts) {
     const timeout = op === 'capture' ? Math.min(timeoutMs || 90000, 90000) : (timeoutMs || 20000);
     const lane = (opts && Number.isInteger(opts.lane) && opts.lane >= 0 && opts.lane < LANES) ? opts.lane : bridgeLane(op);
@@ -227,7 +341,8 @@ function bridgeCall(op, args, timeoutMs, opts) {
     return new Promise((resolve, reject) => {
         const job = {
             op, args, lane, timeoutMs: timeout, maxWaitMs, resolve, reject,
-            queuedAt: Date.now(), key: COALESCE.has(op) ? op + JSON.stringify(args || {}) : null, waiters: []
+            queuedAt: Date.now(), key: COALESCE.has(op) ? op + JSON.stringify(args || {}) : null, waiters: [],
+            background: (opts && typeof opts.background === 'boolean') ? opts.background : undefined
         };
         try { helperFor(op).enqueue(job); } catch (e) { reject(e); }
     });

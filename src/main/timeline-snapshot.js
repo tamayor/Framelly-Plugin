@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // One read of the timeline's clips for a whole placement.
 //
 // A placement used to walk the timeline several times, one call at a time: the cut guard before and after, the track

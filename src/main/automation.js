@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Automation for Claude (or any MCP client): a small HTTP server on 127.0.0.1 that the MCP script in mcp/framelly-mcp.js
 // talks to. Every placement goes through apply() (title templates, never a comp swap), with the editing rules from
 // edit-rules.json (edit-rules.js) enforced here: allowed tags, a forced font, the video layer policy, the safe area
@@ -648,6 +649,9 @@ function handle(req, res) {
         try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch (e) { return send(res, 400, { ok: false, error: 'bad JSON' }); }
         const fn = /^[a-z]/.test(String(body.tool || '')) ? TOOLS[body.tool] : null;      // _helpers are internal
         if (!fn) return send(res, 404, { ok: false, error: 'unknown tool ' + body.tool });
+        // Freeze guard (2026-12-04 hang): a tool call into a Resolve that is quitting or has crashed can block the
+        // panel's main thread on a WI pipe that never answers. Refuse it up front.
+        if (state.isQuitting || state.resolveGoing) return send(res, 200, { ok: false, error: 'DaVinci Resolve is closing (or has quit). Try again once it is running.' });
         const bad = checkToolArgs(body.tool, body.args || {});        // tool-schemas.js, the MCP script's own schemas
         if (bad) return send(res, 200, { ok: false, error: bad });
         const ac = new AbortController();

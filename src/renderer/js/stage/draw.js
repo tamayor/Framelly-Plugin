@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Drawing the preview stage (drawStage).
 
 // idx: which frame to show, null = the last frame (the finished look), -1 = nothing

@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // MultiText row links (Clip controls, js/timeline/clip-controls.js), the pure part. Upper Y <-> Gap Above Emphasis and
 // Lower Y <-> Gap Below Emphasis are one thing seen two ways: moving the upper row up by dy opens the gap above by
 // dy x frame height px (the lower row up closes the gap below). Tested in test/renderer/row-links.test.js.

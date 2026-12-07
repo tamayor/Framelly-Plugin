@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Every main-process file cache in one place: preset files, library.json, edit-rules.json and the like.
 //
 // A file cache keeps a file's text by its version (size + modification time), so an unchanged file costs one stat and

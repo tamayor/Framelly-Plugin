@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Safe-zone layouts from a reference image (e.g. a 1080x1920 social-media overlay PNG).
 //
 // The image is read as a mask: transparent or light pixels are the usable frame, opaque dark pixels are off-limits.

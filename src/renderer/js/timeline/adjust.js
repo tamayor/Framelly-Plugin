@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // The alignment Adjust panel (fillAdjust / bindAdjust).
 
 function fillAdjust(ctx) {

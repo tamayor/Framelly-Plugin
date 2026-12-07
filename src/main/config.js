@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Static configuration: plugin id, on-disk locations of the library and app files, debug switches.
 // Constants and path helpers only - this module must not require any other project module (names.js aside, which
 // requires none itself).

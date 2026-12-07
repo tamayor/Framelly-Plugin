@@ -1,3 +1,4 @@
+// STABILITY: FRAGILE. Talks to Resolve; a mistake here can freeze Resolve. One change at a time, tested in Resolve. Read STABILITY.md first.
 // Sound files in the Media Pool: importing a sound once per project, and keeping the project's own copy of it next to
 // the footage.
 

@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // The only things the window can ask the main process for.
 const { contextBridge, ipcRenderer } = require('electron');
 

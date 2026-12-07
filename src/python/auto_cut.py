@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 """Cut tab analysis: where to cut a talking-head recording.
 
 For each source range (a clip on the timeline's source track, in its media file's seconds) it finds the speech, shortens

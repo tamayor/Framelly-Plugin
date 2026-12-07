@@ -1,3 +1,4 @@
+// STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
 // Real Fusion preview of the live subtitle: when to (re)render and which render the stage shows.
 
 // ---------------------------------------------------------------- real Fusion preview with the live subtitle
