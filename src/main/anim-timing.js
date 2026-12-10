@@ -361,11 +361,31 @@ const rowSegKey = (r) => String(r.seg || r.n);
 // The spoken words under a placed clip, in frames from the clip's start: the cached transcription of the dialogue
 // track when one covers the clip (Cut tab Analyse, transcribe_words), else that span is transcribed now.
 // The dialogue clips under a timeline span (the lowest audio track with sound, as the Cut tab's word analysis).
-async function wordSegs(start, end) {
+// cachedOk (the timing card's own reads: Word timings row, word lane): timelineMedia asks every clip on every track for
+// its start and end, and the card asked twice for each caption the playhead came to (perf log 2026-12-10: ~10 000
+// GetStart / GetEnd a minute while stepping through captions, seconds per caption when Resolve was slow). Those reads
+// now share one look at a wider stretch (MEDIA_WIDE frames either side) for MEDIA_MS; the next captions fall inside it.
+// Anything that writes (Fit to words, Activate, a new transcription) still reads the timeline as it is right now.
+const MEDIA_MS = 20000, MEDIA_WIDE = 750;
+let mediaMemo = { key: '', at: 0, from: 0, to: 0, media: null };
+async function wordSegs(start, end, cachedOk) {
     const MEDIA = require('./media-analysis');
     const CUTTOOLS = require('./cut-tools');
     const pad = 125;                // ~5 s of the timeline around the clip: the speech engine hears it as context
-    const media = await CUTTOOLS.timelineMedia({ startFrame: Math.max(0, start - pad), endFrame: end + pad });
+    const from = Math.max(0, start - pad), to = end + pad;
+    let media = null;
+    if (cachedOk) {
+        let tlName = '';
+        try { tlName = String((await currentTimeline(700)).tlName || ''); } catch (e) { tlName = ''; }
+        const m = mediaMemo;
+        if (!(tlName && m.media && m.key === tlName && Date.now() - m.at < MEDIA_MS && m.from <= from && m.to >= to)) {
+            const wide = await CUTTOOLS.timelineMedia({ startFrame: Math.max(0, from - MEDIA_WIDE), endFrame: to + MEDIA_WIDE });
+            mediaMemo = { key: tlName, at: Date.now(), from: wide.from, to: wide.to, media: wide };
+        }
+        media = Object.assign({}, mediaMemo.media, { from, to });      // pickSegments keeps the clips between from and to
+    } else {
+        media = await CUTTOOLS.timelineMedia({ startFrame: from, endFrame: to });
+    }
     const segs = MEDIA.pickSegments('words', media, {});
     return { media, segs, inSpan: segs.filter(s => s.tlEnd > start && s.tlStart < end) };
 }
@@ -394,7 +414,7 @@ function cachedSpanWords(media, segs, start, end, opts) {
 // opts.cachedOnly: only an existing transcription (no new speech run); none = { words: [], cached: false }.
 async function spokenWordsFor(start, end, opts) {
     const MEDIA = require('./media-analysis');
-    const { media, segs, inSpan } = await wordSegs(start, end);
+    const { media, segs, inSpan } = await wordSegs(start, end, !!(opts && opts.cachedOnly));
     const inClip = (w) => w.end > start && w.start < end && (w.start + w.end) / 2 >= start - 1 && (w.start + w.end) / 2 < end;
     const rel = (w) => ({ w: w.w, start: w.start - start, end: w.end - start });
     if (!inSpan.length) return { words: [], cached: false };
@@ -412,7 +432,13 @@ async function spokenWordsFor(start, end, opts) {
     return { words: words.filter(inClip).map(rel).sort((x, y) => x.start - y.start), cached };
 }
 
-async function clipSpan(itemId) {
+// cachedOk (the timing card's own reads): the timing bar read this clip's start and end a moment ago (candidates), so
+// its answer is used instead of asking every clip on the video tracks for its id to find this one again.
+async function clipSpan(itemId, cachedOk) {
+    if (cachedOk && candMemo.list && Date.now() - candMemo.at < 2000) {
+        const c = candMemo.list.find(x => x.itemId === String(itemId));
+        if (c && c.end > c.start) return { start: c.start, end: c.end };
+    }
     const project = await getProject();
     const tl = project && await project.GetCurrentTimeline();
     if (!tl) throw new Error('Open a timeline in Resolve');
@@ -482,8 +508,8 @@ async function wordTimingStatus(event, itemId, force) {
             const st = await require('./media-analysis').asrStatus();
             asrSeen = { at: Date.now(), engine: st.engines.length > 0 };
         }
-        const { start, end } = await clipSpan(k);
-        const { media, segs, inSpan } = await wordSegs(start, end);
+        const { start, end } = await clipSpan(k, true);
+        const { media, segs, inSpan } = await wordSegs(start, end, true);
         const r = { ok: true, itemId: k, sound: inSpan.length > 0, available: inSpan.length > 0 && !!cachedSpanWords(media, segs, start, end), engine: asrSeen.engine };
         wordsSeen.set(k, { at: Date.now(), r });
         if (wordsSeen.size > 300) wordsSeen.delete(wordsSeen.keys().next().value);
@@ -597,7 +623,7 @@ async function clipWordLane(event, itemId) {
     if (!itemId) return { ok: false };
     const WF = require('./word-fit');
     let start, end;
-    try { ({ start, end } = await clipSpan(itemId)); } catch (e) { return { ok: false, error: e.message }; }
+    try { ({ start, end } = await clipSpan(itemId, true)); } catch (e) { return { ok: false, error: e.message }; }
     const length = Math.max(1, end - start);
     const info = await bridgeCall('word_fit_info', { item: String(itemId) }, 8000);
     if (!info || !info.kind) return { ok: true, itemId: String(itemId), editable: false, segs: [] };
