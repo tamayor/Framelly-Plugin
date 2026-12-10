@@ -3218,8 +3218,12 @@ def bake_rows(comp, tpl, kind, st):
             was = dict(json.loads(tpl.GetData(SEG_KEYED_DATA))[-1])
         except Exception:
             pass
-        recolour = {acc: bool(was) and any(abs(num(was.get(c + n), -1.0) - num(B.get(c + n), 1.0)) > 1e-6
-                             for c in ("Red", "Green", "Blue"))
+        def moved(a, b):        # a channel the Template cannot give (None, below) counts as unchanged
+            if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+                return abs(a - b) > 1e-6
+            return a != b
+
+        recolour = {acc: bool(was) and any(moved(was.get(c + n), B.get(c + n)) for c in ("Red", "Green", "Blue"))
                     for acc, n in ((False, "1"), (True, "2"))}
         ordn = 0
         for k, name in enumerate(JP_SLOTS, 1):
@@ -3236,8 +3240,12 @@ def bake_rows(comp, tpl, kind, st):
                 except Exception:
                     pass
                 if fresh or recolour[acc]:
-                    for ch, v in zip(("Red1", "Green1", "Blue1"), col(acc)):
-                        bake_value(tool, ch, v)
+                    # While the Template's element 2 is off (the preset's default) a channel can read as missing:
+                    # that one is left as the word has it (writing 1 there turned a gold highlight pink).
+                    for c in ("Red", "Green", "Blue"):
+                        v = B.get(c + ("2" if acc else "1"))
+                        if isinstance(v, (int, float)):
+                            bake_value(tool, c + "1", float(v))
                 if not name.startswith("E"):
                     bake_value(tool, "Style", row_style)
                 if text == "":
