@@ -3210,6 +3210,17 @@ def bake_rows(comp, tpl, kind, st):
         style = str(B.get("Style") or "")
         row_style = JP_ROW_STYLE if style in (JP_EMPH_STYLE, "Black", "Bold", "Heavy") else style
         tts = [remap_tt(t, rs, AS, AF, NAT, fit_keys(tpl)) for t in frames]
+        # A word's colour is written on its first bake and when the Template's colour changed since the last one
+        # (Clip controls' Highlight Color). A timing / text / trim re-bake leaves it alone, so a colour set on the
+        # word Text+ itself (E1..E5 recoloured by script or in Fusion) survives. The words are never read.
+        was = {}
+        try:
+            was = dict(json.loads(tpl.GetData(SEG_KEYED_DATA))[-1])
+        except Exception:
+            pass
+        recolour = {acc: bool(was) and any(abs(num(was.get(c + n), -1.0) - num(B.get(c + n), 1.0)) > 1e-6
+                             for c in ("Red", "Green", "Blue"))
+                    for acc, n in ((False, "1"), (True, "2"))}
         ordn = 0
         for k, name in enumerate(JP_SLOTS, 1):
             tool = comp.FindTool(name)
@@ -3219,8 +3230,14 @@ def bake_rows(comp, tpl, kind, st):
             try:
                 bake_value(tool, "StyledText", text)
                 bake_value(tool, "Center", [TX + cx, TY + cy])
-                for ch, v in zip(("Red1", "Green1", "Blue1"), col(acc)):
-                    bake_value(tool, ch, v)
+                fresh = True
+                try:
+                    fresh = tool.GetData(BAKE_DATA) != kind
+                except Exception:
+                    pass
+                if fresh or recolour[acc]:
+                    for ch, v in zip(("Red1", "Green1", "Blue1"), col(acc)):
+                        bake_value(tool, ch, v)
                 if not name.startswith("E"):
                     bake_value(tool, "Style", row_style)
                 if text == "":
