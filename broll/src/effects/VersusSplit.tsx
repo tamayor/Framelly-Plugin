@@ -25,7 +25,8 @@ const Board: React.FC<P & { rowsP: ReturnType<typeof parseRows> }> = (p) => {
     const win = prog(frame, winAt, winAt + 8);
     const winPop = frame >= winAt ? spring({ frame: frame - winAt, fps, config: { ...L.spring, damping: Math.min(10, L.spring.damping) } }) : 0;
     const strike = p.strikeLeft ? prog(frame, winAt + 2, winAt + 9) : 0;
-    const colW = 250, labW = 190;
+    // Label column fits its words (short labels like KEYS no longer leave a wide gap).
+    const colW = 250, labW = Math.max(100, Math.min(190, Math.max(0, ...rows.map(r => r.label.length)) * 17 + 24));
     const cell = (txt: string, side: 'a' | 'b', i: number) => {
         const isWin = side === 'b' && i === last;
         const lit = isWin ? win : 0;
@@ -53,7 +54,7 @@ const Board: React.FC<P & { rowsP: ReturnType<typeof parseRows> }> = (p) => {
     );
     return (
         <Place p={p}>
-            <div style={{ ...L.card(30), padding: '26px 28px 22px', display: 'flex', flexDirection: 'column', gap: 6, ...L.enter(inn) }}>
+            <div style={{ ...L.card(30), padding: '22px 24px 22px', display: 'flex', flexDirection: 'column', gap: 4, ...L.enter(inn) }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 10 }}>
                     <div style={{ width: labW }} />
                     {head(p.left || 'Person A', 'a')}
@@ -73,8 +74,9 @@ const Board: React.FC<P & { rowsP: ReturnType<typeof parseRows> }> = (p) => {
                         </div>
                     );
                 })}
-                <div style={{ display: 'flex', justifyContent: 'flex-end', height: 44, marginTop: 6 }}>
-                    <div style={{ width: colW, display: 'flex', justifyContent: 'center' }}>
+                {/* The win tag hangs on the card's bottom edge instead of reserving an empty strip. */}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', height: 0, overflow: 'visible' }}>
+                    <div style={{ width: colW, display: 'flex', justifyContent: 'center', alignItems: 'flex-start', marginTop: 2 }}>
                         {winPop > 0 && (
                             <div style={{ padding: '8px 18px', borderRadius: L.r(999), background: L.accent, ...L.text.label(22, { color: L.onAccent }),
                                 transform: `translateY(${(1 - Math.min(1, winPop)) * 14}px) scale(${0.7 + Math.min(1.1, winPop) * 0.3})`, opacity: Math.min(1, winPop * 1.5) }}>

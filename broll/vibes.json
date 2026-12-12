@@ -374,6 +374,68 @@
         "stagger": 4,
         "steps": 0
       }
+    },
+    {
+      "id": "glow-pop",
+      "name": "Glow Pop",
+      "about": "Motion-designer explainer: soft vignetted white or near-black stage, heavy Poppins, one magenta accent that glows, snappy overshoot pops",
+      "light": {
+        "bg": "rgba(255, 255, 255, 0.98)",
+        "border": "rgba(0,0,0,.06)",
+        "ink": "#121214",
+        "dim": "rgba(18,18,20,.5)",
+        "track": "rgba(18,18,20,.07)",
+        "sheen": "none"
+      },
+      "dark": {
+        "bg": "rgba(22, 21, 26, 0.96)",
+        "border": "rgba(255,255,255,.08)",
+        "ink": "#ffffff",
+        "dim": "rgba(255,255,255,.55)",
+        "track": "rgba(255,255,255,.10)",
+        "sheen": "none"
+      },
+      "accent": "#e01be0",
+      "danger": "#ff2d2d",
+      "radius": 1.4,
+      "borderWidth": 0,
+      "shadow": "0 18px 44px rgba(20,10,30,.16), 0 2px 6px rgba(20,10,30,.08)",
+      "shadowDark": "0 0 36px rgba(224,27,224,.22), 0 20px 50px rgba(0,0,0,.55)",
+      "bare": {
+        "color": "#ffffff",
+        "shadow": "0 0 18px rgba(0,0,0,.35), 0 4px 16px rgba(0,0,0,.45)"
+      },
+      "font": {
+        "display": "poppins",
+        "displayWeight": 800,
+        "displayStyle": "normal",
+        "displayTracking": -0.02,
+        "body": "poppins",
+        "bodyWeight": 600,
+        "label": "poppins",
+        "labelWeight": 700,
+        "labelCase": "uppercase",
+        "labelTracking": 0.06,
+        "num": "poppins",
+        "numWeight": 800,
+        "numTracking": -0.02,
+        "connector": "poppins",
+        "connectorWeight": 500,
+        "connectorStyle": "normal",
+        "quote": "poppins",
+        "quoteWeight": 700,
+        "quoteStyle": "normal"
+      },
+      "motion": {
+        "damping": 10,
+        "stiffness": 260,
+        "mass": 0.7,
+        "rise": 26,
+        "pop": 0.55,
+        "tilt": 0,
+        "stagger": 3,
+        "steps": 0
+      }
     }
   ]
 }

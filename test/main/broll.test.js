@@ -173,3 +173,54 @@ test('adjustRange: what an adjusted B-roll clip keeps', () => {
     // a record from before start / frames were kept: follows as it always did
     assert.deepEqual(adjustRange({ subtitle: onSub.subtitle }, {}, { start: 100, frames: 40 }, { ...s3, start: 110 }, fps), { start: 110, frames: 40 });
 });
+
+// limited to the group (suggest_broll `effects`): unlimited, the older effects listed first keep their lines
+test('the Glow explainer effects (2026-12-11) match and read their props from the line', () => {
+    const out = brollSuggestFromTexts([
+        sub(1, 'After about $2 trillion in lost revenue', 0),
+        sub(2, 'She texted me at midnight', 6),
+        sub(3, 'And then nothing. They ghosted me', 12),
+        sub(4, 'So I fixed my process first', 18),
+        sub(5, 'The truth is it was made to solve my problem', 24)
+    ], { max: 10, minGap: 1, effects: REG.effects.filter(e => e.group === 'Glow explainer').map(e => e.id) }, REG, FPS);
+    const by = Object.fromEntries(out.map(s => [s.subtitle, s]));
+    assert.equal(by[1].effect, 'number-run');
+    assert.equal(by[1].props.value, '$2,000,000,000,000');
+    assert.equal(by[2].effect, 'chat-thread');
+    assert.deepEqual(by[2].props.messages, ['me: She texted me at midnight']);
+    assert.equal(by[3].effect, 'mood-shift');
+    assert.equal(by[3].props.text, 'And then nothing');
+    assert.equal(by[4].effect, 'flow-nodes');
+    assert.equal(by[5].effect, 'glow-karaoke');
+    assert.equal(by[5].props.highlight, 'my problem');
+});
+
+test('the Glow explainer effects are one picker group and each has a component', () => {
+    const glow = REG.effects.filter(e => e.group === 'Glow explainer').map(e => e.id);
+    assert.deepEqual(glow, ['word-slam', 'chat-thread', 'mood-shift', 'number-run', 'word-run', 'comet-pass', 'flow-nodes', 'evidence-board', 'glow-karaoke']);
+    const root = fs.readFileSync(path.join(__dirname, '..', '..', 'broll', 'src', 'Root.tsx'), 'utf8');
+    for (const id of glow) assert.ok(root.includes(`'${id}':`), id + ' registered in Root.tsx');
+});
+
+test('the Cinetic moves are one picker group, registered, and every logo file they import exists', () => {
+    const ids = REG.effects.filter(e => e.group === 'Cinetic moves').map(e => e.id);
+    assert.deepEqual(ids, ['logo-cloud', 'blur-sweep', 'scale-jump', 'ring-burst']);
+    const root = fs.readFileSync(path.join(__dirname, '..', '..', 'broll', 'src', 'Root.tsx'), 'utf8');
+    for (const id of ids) assert.ok(root.includes(`'${id}':`), id + ' registered in Root.tsx');
+    const logos = fs.readFileSync(path.join(__dirname, '..', '..', 'broll', 'src', 'lib', 'logos.tsx'), 'utf8');
+    const files = [...logos.matchAll(/from '\.\.\/logos\/([^']+)'/g)].map(m => m[1]);
+    assert.ok(files.length > 40, 'logo files imported');
+    for (const f of files) assert.ok(fs.existsSync(path.join(__dirname, '..', '..', 'broll', 'src', 'logos', f)), f);
+});
+
+test('the common In curve offers only measured eases, stored lowercase', () => {
+    const f = REG.common.find(x => x.key === 'curve');
+    assert.equal(f.type, 'select');
+    assert.equal(f.default, '');
+    const src = fs.readFileSync(path.join(__dirname, '..', '..', 'broll', 'src', 'lib', 'measured.tsx'), 'utf8');
+    const names = [...src.matchAll(/^    (\w+): guard\(/gm)].map(m => m[1].toLowerCase());
+    for (const o of f.options.filter(Boolean)) {
+        assert.equal(o, o.toLowerCase(), o + ' lowercase (select values are lowercased)');
+        assert.ok(names.includes(o.replace(/[^a-z]/g, '')), o + ' is a measured curve');
+    }
+});

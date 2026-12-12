@@ -62,6 +62,19 @@ import { ReasonScene } from './effects/ReasonScene';
 import { TalkAccent } from './effects/TalkAccent';
 import { RisoEndCard } from './effects/RisoEndCard';
 import { RisoLowerThird } from './effects/RisoLowerThird';
+import { WordSlam } from './effects/WordSlam';
+import { LogoCloud } from './effects/LogoCloud';
+import { BlurSweep } from './effects/BlurSweep';
+import { ScaleJump } from './effects/ScaleJump';
+import { RingBurst } from './effects/RingBurst';
+import { ChatThread } from './effects/ChatThread';
+import { MoodShift } from './effects/MoodShift';
+import { NumberRun } from './effects/NumberRun';
+import { WordRun } from './effects/WordRun';
+import { CometPass } from './effects/CometPass';
+import { FlowNodes } from './effects/FlowNodes';
+import { EvidenceBoard } from './effects/EvidenceBoard';
+import { GlowKaraoke } from './effects/GlowKaraoke';
 import { CollageTrack } from './collage/CollageTrack';
 import { withHand } from './lib/hand';
 import { withHold } from './lib/hold';
@@ -82,7 +95,12 @@ const COMPONENTS: Record<string, React.FC<any>> = {
     'before-after-wipe': BeforeAfterWipe, 'editor-reveal': EditorReveal, 'video-wall': VideoWall,
     'paper-cut': PaperCut, 'depth-scatter': DepthScatter, 'orbit-carousel': OrbitCarousel,
     'frame-break-card': FrameBreakCard, 'vertigo-dolly': VertigoDolly, 'green-screen-stage': GreenScreenStage,
-    'notification-stack': NotificationStack, 'checklist-card': ChecklistCard, 'avatar-split': AvatarSplit, 'timeline-arc': TimelineArc, 'reason-scene': ReasonScene, 'talk-accent': TalkAccent, 'riso-end-card': RisoEndCard, 'riso-lower-third': RisoLowerThird
+    'notification-stack': NotificationStack, 'checklist-card': ChecklistCard, 'avatar-split': AvatarSplit, 'timeline-arc': TimelineArc, 'reason-scene': ReasonScene, 'talk-accent': TalkAccent, 'riso-end-card': RisoEndCard, 'riso-lower-third': RisoLowerThird,
+    // Glow explainer group (2026-12-11): the motion-designer explainer look (lib/glow.tsx), made for the Glow Pop vibe
+    'word-slam': WordSlam, 'chat-thread': ChatThread, 'mood-shift': MoodShift, 'number-run': NumberRun, 'word-run': WordRun, 'comet-pass': CometPass,
+    'flow-nodes': FlowNodes, 'evidence-board': EvidenceBoard, 'glow-karaoke': GlowKaraoke,
+    // Cinetic moves (2026-12-12): ported from cinetic (github.com/Leonxlnx/cinetic, MIT), timed on lib/measured.tsx
+    'logo-cloud': LogoCloud, 'blur-sweep': BlurSweep, 'scale-jump': ScaleJump, 'ring-burst': RingBurst
 };
 
 // every effect can take the common `hand` prop (stop motion + line boil, lib/hand.tsx) and `holdEnd` (a still last

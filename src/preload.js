@@ -158,6 +158,9 @@ contextBridge.exposeInMainWorld('sa', {
     collageReset: () => ipcRenderer.invoke('collage:reset'),
     collageAddPicture: (o) => ipcRenderer.invoke('collage:picture', o || {}),
     collageEvidence: (o) => ipcRenderer.invoke('collage:evidence', o || {}),
+    // Settings > Online sources (src/main/media-sources.js)
+    mediaSources: (o) => ipcRenderer.invoke('sources:list', o || {}),
+    openMediaSource: (o) => ipcRenderer.invoke('sources:open', o || {}),
     onCollageProgress: (cb) => ipcRenderer.on('collage:progress', (e, d) => { try { cb(d); } catch (err) { /* ignore */ } }),
 
     // Cut tab

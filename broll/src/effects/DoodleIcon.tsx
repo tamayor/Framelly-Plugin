@@ -3,10 +3,10 @@ import React from 'react';
 import { Common, FONT, Place, clamp, ease, prog, useInOut } from '../lib/common';
 import { Hatch, ICONS, Wobble, boilSeed, draw } from '../lib/doodle';
 
-type P = Common & { icon: string; fillMode: string; ink: string; label: string; boil: boolean };
+type P = Common & { icon: string; fillMode: string; ink: string; label: string; boil: boolean; grow: boolean };
 
 export const DoodleIcon: React.FC<P> = (p) => {
-    const { frame, raw, fps, durationInFrames: D } = useInOut(p, (D0, f) => Math.max(12, Math.min(Math.round(D0 * 0.6), Math.round(f * 1.1))));
+    const { frame, raw, fps, inn, durationInFrames: D } = useInOut(p, (D0, f) => Math.max(12, Math.min(Math.round(D0 * 0.6), Math.round(f * 1.1))));
     const end = Math.max(12, Math.min(Math.round(D * 0.6), Math.round(fps * 1.1)));
     const paths = ICONS[String(p.icon)] || ICONS.lightbulb;
     const outline = prog(frame, 1, end * 0.6), fill = ease(prog(frame, end * 0.6, end));
@@ -14,9 +14,11 @@ export const DoodleIcon: React.FC<P> = (p) => {
     const seed = p.boil ? 1 + (boilSeed(raw, 4) % 3) : 1;
     const mode = String(p.fillMode || 'wash');
     const S = 420;
+    // grow: springs up from small on the In, then keeps swelling slowly (+10 %) to the clip's end
+    const g = p.grow ? (0.2 + 0.8 * inn) * (1 + 0.1 * ease(clamp(raw / Math.max(1, D)))) : 1;
     return (
         <Place p={p}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', transform: `scale(${g})`, transformOrigin: 'center center' }}>
                 <svg width={S} height={S} viewBox="-8 -8 116 116" style={{ overflow: 'visible', filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.4))' }}>
                     <defs>
                         <Wobble id="diw" seed={seed} amount={1.6} freq={0.09} />

@@ -45,6 +45,7 @@ const { boilerplateList, insertBoilerplate } = require('./boilerplates');
 const { matchCutCancel, matchCutDefaults, matchCutOpen, matchCutRun } = require('./match-cut');
 const BROLL = require('./broll');
 const COLLAGE = require('./collage');
+const { mediaSources, openMediaSource } = require('./media-sources');
 const { cutAnalyze, cutBuild, cutCancel, cutDefaults, cutInstall, cutListen, cutSetPrefs } = require('./auto-cut');
 const { cutToolsRun, cutToolsCheck, cutToolsStatus, cancelCutTools, cutToolsInstall, cutToolsMarkers, cutToolsWave, cutToolsGoto, cutToolsDeletePauses, cutToolsPlayhead } = require('./cut-tools');
 
@@ -136,6 +137,9 @@ const SAFE_HANDLERS = {
     'collage:reset': () => COLLAGE.collageReset(),
     'collage:picture': COLLAGE.collageAddPicture,
     'collage:evidence': COLLAGE.collageEvidence,
+    // Settings > Online sources: free media sites Claude searches in the browser (media-sources.js)
+    'sources:list': mediaSources,
+    'sources:open': openMediaSource,
     // Cut tab: rough cut of the source track into a new "(cut)" timeline (auto-cut.js); progress as cut:progress
     'cut:defaults': () => cutDefaults(),
     'cut:prefs': cutSetPrefs,

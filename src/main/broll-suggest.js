@@ -247,6 +247,30 @@ function propsFor(effect, text) {
         const m = /(\d[\d,]*)\s+(videos|reels|shorts|clips|tiktoks)\b/i.exec(t);
         return m ? { count: Number(m[1].replace(/,/g, '')), label: m[2].toLowerCase() } : null;
     }
+    // Glow explainer group (2026-12-11)
+    case 'chat-thread': return { messages: ['me: ' + short(t.replace(/[.!?]+$/, ''), 44)] };
+    case 'mood-shift': {
+        const m = /\b(ghosted|no reply|never replied|silence|went quiet|and then nothing)\b/i.exec(t);
+        const w = m ? m[1] : 'Why';
+        return { text: w[0].toUpperCase() + w.slice(1) + (m ? '' : '?') };
+    }
+    case 'number-run': {
+        const MULT = { K: 1e3, M: 1e6, B: 1e9 };
+        const n = parseNumber(t);
+        const tril = /\btrillions?\b/i.test(t);
+        if (!n && !tril) return null;
+        const v = n ? n.value * (tril ? 1e12 : MULT[n.suffix] || 1) : 1e12;
+        const pre = n ? n.prefix : (/\b(revenue|money|dollars?|lost)\b/i.test(t) ? '$' : '');
+        const suf = n && n.suffix === '%' ? '%' : '';
+        const rest = n ? t.replace(n.raw, ' ').replace(/\b(trillions?|billions?|millions?|dollars?)\b/ig, '').replace(/\s+/g, ' ').trim() : '';
+        return { value: pre + Math.round(v).toLocaleString('en-US') + suf, label: short(rest.replace(/^[,.\s]+|[,.\s]+$/g, ''), 28) };
+    }
+    case 'glow-karaoke': {
+        const words = t.replace(/[.!?]+$/, '').split(/\s+/).filter(Boolean);
+        const STOP = /^(the|a|an|and|or|but|so|to|of|in|on|at|for|is|it|this|that|i|you|we|was|are|with|just)$/i;
+        const tail = words.slice(-2).filter(w => !STOP.test(w.replace(/[^\p{L}\p{N}']/gu, '')));
+        return { text: short(t, 90), highlight: tail.join(' ').replace(/[^\p{L}\p{N}'\s]/gu, '') };
+    }
     default: return {};
     }
 }

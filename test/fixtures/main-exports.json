@@ -481,6 +481,16 @@
     "transcribeTimeline:function",
     "transcribeWords:function"
   ],
+  "media-sources.js": [
+    "DEFAULT_SOURCES:object",
+    "SOURCES_FILE:string",
+    "cleanSource:function",
+    "linkOf:function",
+    "mediaSources:function",
+    "mergeSources:function",
+    "openMediaSource:function",
+    "sourcesForRules:function"
+  ],
   "names.js": [
     "APP_NAME:string",
     "CATEGORY:string",

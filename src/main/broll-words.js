@@ -121,6 +121,12 @@ const WORD_UNITS = {
     'tag-stack': p => (p.tags || []).slice(0, 14).map(String).filter(Boolean),
     'pull-quote': p => String(p.quote || '').split(/\s+/).filter(Boolean),
     'ransom-text': p => String(p.text || '').split(/\s+/).filter(Boolean),
+    // one unit per ticked line (items.slice(0, 7) and `done` as in ChecklistCard.tsx), matched by the line's words
+    'checklist-card': p => {
+        const items = (Array.isArray(p.items) && p.items.length ? p.items : ['First thing']).map(String).slice(0, 7);
+        const d = Number(p.done);
+        return Number.isFinite(d) && d >= 0 ? items.slice(0, Math.round(d)) : items;
+    },
     // with rows: one unit per scoreboard row, matched by its label (the two cards alone land on one key word). Rows
     // filtered as parseRows in VersusSplit.tsx; a row with no label matches on its first filled cell.
     'versus-split': p => (Array.isArray(p.rows) ? p.rows : []).map(String).filter(r => r.trim()).slice(0, 5)

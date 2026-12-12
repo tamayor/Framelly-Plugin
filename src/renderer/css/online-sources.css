@@ -1,0 +1,23 @@
+/* Settings > Online sources (js/library/online-sources.js): the free media sites Claude searches in Chrome. */
+.src-intro { margin-top: calc(-1 * var(--space-2)); }
+.src-row .ir-text { min-width: 0; }
+.src-name { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.src-kind-chip {
+    font-size: var(--font-xs);
+    color: var(--dim);
+    background: var(--surface-raised);
+    border-radius: var(--radius-sm);
+    padding: 1px var(--space-3);
+}
+.src-kind-chip.src-own { color: var(--matcha); }
+.src-row .ir-sub { overflow-wrap: anywhere; }
+.src-act { display: flex; gap: var(--space-2); flex: none; }
+.src-btn { font-size: var(--font-sm); padding: 3px 8px; }
+.src-remove:hover { color: var(--strawberry); }
+.src-empty { color: var(--dim); font-size: var(--font-sm); }
+.src-restore { margin: calc(-1 * var(--space-2)) 0 var(--space-4) var(--space-5); font-size: var(--font-sm); }
+.src-add { display: flex; flex-direction: column; gap: var(--space-4); }
+.src-add input[type=text],
+.src-add input[type=url] { width: 100%; background: var(--surface-raised); border-color: transparent; font-size: var(--font-sm); }
+.src-add .src-kind { align-self: flex-start; }
+.src-add #srcAdd { align-self: flex-start; }

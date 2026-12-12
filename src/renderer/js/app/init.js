@@ -28,6 +28,7 @@ async function initApp() {
             onShow: () => { renderTimelines(); redrawStages(); },
             escapeBlocked: () => colorPanelBusy      // Esc closes the macOS Colors panel first (design/color-fields.js)
         });
+        initOnlineSources();      // library/online-sources.js: Settings > Online sources
         bindLibTools();
         initBoilerplates();
         initTagsSection();        // library/tags.js

@@ -1,11 +1,11 @@
 // STABILITY: STABLE. Settled and tested. Don't edit unless the task is about this file and the owner OKs it (see STABILITY.md).
-// The Settings sheet (header gear): Style | Placement | App. Its controls keep their own ids and are wired by their
+// The Settings sheet (header gear): Style | Placement | App | Online sources. Its controls keep their own ids and are wired by their
 // features (design/, timeline/placement-menu.js, ui/fusion-fixes.js, ui/compact.js); this file only opens, closes and
 // switches panes.
 //
 //   initSettingsSheet({ onShow: () => { ...redraw what was measured while the sheet was hidden... },
 //                       escapeBlocked: () => true while Escape should close something else first })
-//   openSettingsSheet('placement')   // optional pane: 'style' | 'placement' | 'app'
+//   openSettingsSheet('placement')   // optional pane: 'style' | 'placement' | 'app' | 'sources'
 //   closeSettingsSheet()
 //   settingsSheetPane()              // the pane on screen, or null while the sheet is closed
 
@@ -52,7 +52,7 @@ function initSettingsSheet(opts) {
     settingsSheetOnShow = opts && opts.onShow;
     settingsSheetTabs = bindTabGroup(sheet, {
         key: 'st',
-        values: ['style', 'placement', 'app'],
+        values: ['style', 'placement', 'app', 'sources'],
         buttons: '.sheet-head [data-st]',
         storageKey: 'sa.settingsPane',
         panes: { root: sheet, selector: '.sheet-pane' },

@@ -38,6 +38,7 @@ export type Vibe = {
         tilt: number;      // degrees it starts rotated by
         stagger: number;   // frames between items of a list
         steps: number;     // > 0: the In is held on this many steps (hard cuts) instead of easing
+        curve?: string;    // a measured ease (lib/measured.tsx) that replaces the spring for the In
     };
 };
 
@@ -86,6 +87,13 @@ export function vibeSpring(p: VibeProps) {
     const m = (VIBES.find((v) => v.id === p.vibe) || classic).motion;
     const c = (p._vibe as any)?.motion || {};
     return { damping: Number(c.damping) || m.damping, stiffness: Number(c.stiffness) || m.stiffness, mass: Number(c.mass) || m.mass };
+}
+
+// The measured In curve of a clip's vibe, if it names one (a custom vibe's motion.curve wins).
+export function vibeCurve(p: VibeProps): string | undefined {
+    const m = (VIBES.find((v) => v.id === p.vibe) || classic).motion;
+    const c = (p._vibe as any)?.motion?.curve;
+    return (typeof c === 'string' && c) || m.curve || undefined;
 }
 
 export type VibeProps = { vibe?: string; _vibe?: unknown; dark?: boolean; accent?: string };

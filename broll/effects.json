@@ -46,6 +46,14 @@
       "step": 1
     },
     {
+      "key": "curve",
+      "type": "select",
+      "label": "In curve",
+      "default": "",
+      "options": ["", "snap-settle", "soft-land", "crash-in", "pop-over", "bounce-hard", "whip", "glide", "soft-in-out", "gentle-in", "cruise"],
+      "help": "Measured pro eases (motionmaxxing). Empty = the vibe's own spring. snap-settle = hero entry (In ~11 f), soft-land = text and panels (~12 f), crash-in / pop-over / bounce-hard overshoot (never on numbers), whip = big fast move (~7 f), glide = medium move, soft-in-out = fades"
+    },
+    {
       "key": "delay",
       "type": "number",
       "label": "In starts at (frame)",
@@ -635,6 +643,16 @@
           "max": 999,
           "step": 1,
           "help": "0 = number of items"
+        },
+        {
+          "key": "first",
+          "type": "number",
+          "label": "First item number",
+          "default": 1,
+          "min": 1,
+          "max": 99,
+          "step": 1,
+          "help": "Number of the first item, e.g. 3 to show one item as 03 / 05"
         },
         {
           "key": "footer",
@@ -1722,6 +1740,8 @@
             "scribble",
             "star",
             "burst",
+            "burst-rect",
+            "burst-oval",
             "exclamation"
           ]
         },
@@ -1790,6 +1810,25 @@
           "type": "bool",
           "label": "Shadow",
           "default": true
+        },
+        {
+          "key": "grow",
+          "type": "bool",
+          "label": "Grow",
+          "default": false,
+          "help": "Springs up from small as it draws, then keeps growing slowly to the end of the clip"
+        },
+        {
+          "key": "openSide",
+          "type": "select",
+          "label": "Leave a side open",
+          "default": "none",
+          "options": [
+            "none",
+            "left",
+            "right"
+          ],
+          "help": "Burst oval: no marks on that side (e.g. facing a neighbouring object)"
         }
       ],
       "triggers": [
@@ -1800,7 +1839,7 @@
       "id": "doodle-icon",
       "name": "Doodle icon",
       "group": "Hand-drawn",
-      "description": "A simple icon (lightbulb, house, coin, heart, clock, brain…) draws on in outline, then a colour wash or pencil hatching fills it in. For a noun or a metaphor as it is said: idea, money, time, home.",
+      "description": "A simple icon (lightbulb, house, coin, heart, clock, brain…) draws on in outline, then a colour wash or pencil hatching fills it in. For a noun or a metaphor as it is said: idea, money, time, home, a place (pin), food (bowl), a date (calendar).",
       "seconds": 2.5,
       "defaults": {
         "x": 0.76,
@@ -1827,7 +1866,10 @@
             "warning",
             "chart",
             "target",
-            "phone"
+            "phone",
+            "pin",
+            "bowl",
+            "calendar"
           ]
         },
         {
@@ -1858,6 +1900,13 @@
           "type": "bool",
           "label": "Boil (re-drawn jitter)",
           "default": true
+        },
+        {
+          "key": "grow",
+          "type": "bool",
+          "label": "Grow",
+          "default": false,
+          "help": "Springs up from small as it draws, then keeps growing slowly to the end of the clip"
         }
       ],
       "triggers": [
@@ -2920,6 +2969,13 @@
           "type": "bool",
           "label": "Strike ticked lines",
           "default": false
+        },
+        {
+          "key": "reveal",
+          "type": "bool",
+          "label": "Lines come in on their words",
+          "default": false,
+          "help": "With Land on word: each line slides in as it is spoken (and ticks), instead of all lines coming in with the card"
         },
         {
           "key": "counter",
@@ -4300,6 +4356,1010 @@
           "min": 14,
           "max": 60,
           "step": 1
+        }
+      ]
+    },
+    {
+      "id": "word-slam",
+      "name": "Word slam",
+      "group": "Glow explainer",
+      "description": "The line arrives one word at a time in the middle of the frame: each word pops in with an overshoot, the camera slides along the line (motion-blurred) so the newest word stays centred, and the words before it fall back grey and soft. Accent words glow in the accent. Best with Sync to words.",
+      "seconds": 3,
+      "defaults": {
+        "x": 0.5,
+        "y": 0.5,
+        "enter": 4
+      },
+      "fields": [
+        {
+          "key": "text",
+          "type": "text",
+          "label": "Line",
+          "default": "Everybody kept telling me to use contracts"
+        },
+        {
+          "key": "accentWords",
+          "type": "list",
+          "label": "Accent words",
+          "default": [
+            "contracts"
+          ],
+          "help": "Words drawn in the accent with a glow"
+        },
+        {
+          "key": "stage",
+          "type": "select",
+          "label": "Stage",
+          "default": "light",
+          "options": [
+            "none",
+            "light",
+            "dark",
+            "grid"
+          ],
+          "help": "The room behind it: none = straight over the footage; light / dark = a soft vignetted white or near-black stage; grid = light with a faint accent grid (a design-tool canvas)"
+        },
+        {
+          "key": "size",
+          "type": "number",
+          "label": "Word size",
+          "default": 110,
+          "min": 30,
+          "max": 260,
+          "step": 2
+        },
+        {
+          "key": "trail",
+          "type": "number",
+          "label": "Words kept behind",
+          "default": 3,
+          "min": 0,
+          "max": 8,
+          "step": 1
+        },
+        {
+          "key": "driftAmt",
+          "type": "number",
+          "label": "Camera drift",
+          "default": 1,
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "help": "The slow push and sway that keeps a held graphic alive. 0 = locked off"
+        }
+      ]
+    },
+    {
+      "id": "chat-thread",
+      "name": "Chat thread",
+      "group": "Glow explainer",
+      "description": "A messaging conversation builds up: typing dots, then each bubble pops in from its corner with an overshoot, older ones pushed up. Yours are in the accent. \"file: Name.pdf\" is an attachment chip. With 3D tilt the thread sits in perspective and the camera pushes in. One line per message: \"them: ...\", \"me: ...\", \"file: ...\".",
+      "seconds": 4,
+      "defaults": {
+        "x": 0.5,
+        "y": 0.5,
+        "enter": 6
+      },
+      "fields": [
+        {
+          "key": "messages",
+          "type": "list",
+          "label": "Messages",
+          "default": [
+            "them: Can you sign the contract?",
+            "me: It's the process",
+            "file: Contract.Doc",
+            "them: Why?"
+          ]
+        },
+        {
+          "key": "stage",
+          "type": "select",
+          "label": "Stage",
+          "default": "light",
+          "options": [
+            "none",
+            "light",
+            "dark",
+            "grid"
+          ],
+          "help": "The room behind it: none = straight over the footage; light / dark = a soft vignetted white or near-black stage; grid = light with a faint accent grid (a design-tool canvas)"
+        },
+        {
+          "key": "tilt",
+          "type": "bool",
+          "label": "3D tilt + push in",
+          "default": false
+        },
+        {
+          "key": "typing",
+          "type": "bool",
+          "label": "Typing dots before their messages",
+          "default": true
+        },
+        {
+          "key": "meColor",
+          "type": "color",
+          "label": "Your bubble colour",
+          "default": "",
+          "help": "Empty = the accent"
+        },
+        {
+          "key": "driftAmt",
+          "type": "number",
+          "label": "Camera drift",
+          "default": 1,
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "help": "The slow push and sway that keeps a held graphic alive. 0 = locked off"
+        }
+      ],
+      "triggers": [
+        "\\b(texted|messag(e|ed|ing) (me|him|her|them)|dm(ed|s)?|repl(y|ied) (to me|back)|left (me )?on read|sent (me|him|her|them) (a|the) (message|text|contract|file))\\b"
+      ]
+    },
+    {
+      "id": "mood-shift",
+      "name": "Mood shift",
+      "group": "Glow explainer",
+      "description": "One bubble (or word) holds in the middle while the room turns: the light stage dims to near-black, a coloured glow blooms behind it and breathes, and a notification dot pops on its corner. For the beat where the mood changes (\"Why?\", silence, bad news).",
+      "seconds": 3,
+      "defaults": {
+        "x": 0.5,
+        "y": 0.5,
+        "enter": 8
+      },
+      "fields": [
+        {
+          "key": "text",
+          "type": "text",
+          "label": "Text",
+          "default": "Why?"
+        },
+        {
+          "key": "glowColor",
+          "type": "color",
+          "label": "Glow",
+          "default": "#ff3b30"
+        },
+        {
+          "key": "from",
+          "type": "select",
+          "label": "Starts",
+          "default": "light",
+          "options": [
+            "light",
+            "dark"
+          ]
+        },
+        {
+          "key": "bubble",
+          "type": "bool",
+          "label": "In a message bubble",
+          "default": true
+        },
+        {
+          "key": "dot",
+          "type": "bool",
+          "label": "Notification dot",
+          "default": true
+        },
+        {
+          "key": "driftAmt",
+          "type": "number",
+          "label": "Camera drift",
+          "default": 1,
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "help": "The slow push and sway that keeps a held graphic alive. 0 = locked off"
+        }
+      ],
+      "triggers": [
+        "\\b(ghosted|no reply|never replied|silence|went quiet|and then nothing)\\b"
+      ]
+    },
+    {
+      "id": "number-run",
+      "name": "Number run",
+      "group": "Glow explainer",
+      "description": "A number types itself out huge, faster and faster, with a glowing accent cursor; the camera rides along the digits (motion-blurred), then pulls back until the whole number fits, small, on its underline. For numbers meant to feel enormous.",
+      "seconds": 3.5,
+      "defaults": {
+        "x": 0.5,
+        "y": 0.5,
+        "enter": 6
+      },
+      "fields": [
+        {
+          "key": "value",
+          "type": "text",
+          "label": "Number",
+          "default": "$2,000,000,000,000"
+        },
+        {
+          "key": "label",
+          "type": "text",
+          "label": "Label under it",
+          "default": ""
+        },
+        {
+          "key": "stage",
+          "type": "select",
+          "label": "Stage",
+          "default": "dark",
+          "options": [
+            "none",
+            "light",
+            "dark",
+            "grid"
+          ],
+          "help": "The room behind it: none = straight over the footage; light / dark = a soft vignetted white or near-black stage; grid = light with a faint accent grid (a design-tool canvas)"
+        },
+        {
+          "key": "size",
+          "type": "number",
+          "label": "Digit size",
+          "default": 210,
+          "min": 40,
+          "max": 400,
+          "step": 5
+        },
+        {
+          "key": "pullBack",
+          "type": "bool",
+          "label": "Pull back to show it all",
+          "default": true
+        },
+        {
+          "key": "driftAmt",
+          "type": "number",
+          "label": "Camera drift",
+          "default": 1,
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "help": "The slow push and sway that keeps a held graphic alive. 0 = locked off"
+        }
+      ],
+      "triggers": [
+        "\\b(trillions?|billions?|millions of (dollars|pesos)|lost (revenue|money|clients))\\b"
+      ]
+    },
+    {
+      "id": "word-run",
+      "name": "Word run",
+      "group": "Glow explainer",
+      "description": "Number run for words: the line builds one word at a time, each word sliding in from the right, while the camera rides along (motion-blurred) behind a glowing accent cursor; at the end it pulls back until the whole line fits on its underline. Best synced word by word.",
+      "seconds": 3,
+      "defaults": {
+        "x": 0.5,
+        "y": 0.5,
+        "enter": 4
+      },
+      "fields": [
+        {
+          "key": "text",
+          "type": "text",
+          "label": "Line",
+          "default": "Before I invested a single dollar"
+        },
+        {
+          "key": "accentWords",
+          "type": "list",
+          "label": "Accent words",
+          "default": [],
+          "help": "Words picked out in the accent: a solid rounded box behind white type, or accent type with a glow"
+        },
+        {
+          "key": "accentStyle",
+          "type": "select",
+          "label": "Accent style",
+          "default": "box",
+          "options": [
+            "box",
+            "text"
+          ],
+          "help": "box = white words on a solid rounded accent box; text = the words themselves in the accent with a glow"
+        },
+        {
+          "key": "stage",
+          "type": "select",
+          "label": "Stage",
+          "default": "none",
+          "options": [
+            "none",
+            "light",
+            "dark",
+            "grid"
+          ],
+          "help": "The room behind it: none = straight over the footage; light / dark = a soft vignetted white or near-black stage"
+        },
+        {
+          "key": "font",
+          "type": "select",
+          "label": "Font",
+          "default": "serif",
+          "options": [
+            "serif",
+            "sans"
+          ],
+          "help": "serif = DM Serif Display, sans = heavy Inter"
+        },
+        {
+          "key": "ink",
+          "type": "color",
+          "label": "Word colour",
+          "default": "",
+          "help": "Empty = white over footage, dark on a light stage. Use a dark ink over a light background"
+        },
+        {
+          "key": "size",
+          "type": "number",
+          "label": "Word size",
+          "default": 130,
+          "min": 30,
+          "max": 260,
+          "step": 2
+        },
+        {
+          "key": "pullBack",
+          "type": "bool",
+          "label": "Pull back at the end",
+          "default": true
+        },
+        {
+          "key": "cursor",
+          "type": "bool",
+          "label": "Glowing cursor",
+          "default": true
+        },
+        {
+          "key": "driftAmt",
+          "type": "number",
+          "label": "Camera drift",
+          "default": 1,
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "help": "The slow push and sway that keeps a held graphic alive. 0 = locked off"
+        }
+      ]
+    },
+    {
+      "id": "comet-pass",
+      "name": "Comet pass",
+      "group": "Glow explainer",
+      "description": "A transition: a glowing dot appears, pulls back, then shoots across the frame as a comet (white-hot core, coloured halo, blue fringe, a streak that stretches with the speed) and can leave a thin line behind. Put the crossing on the cut.",
+      "seconds": 1.6,
+      "defaults": {
+        "x": 0.5,
+        "y": 0.5,
+        "enter": 4
+      },
+      "fields": [
+        {
+          "key": "color",
+          "type": "color",
+          "label": "Colour",
+          "default": "#ff2a2a"
+        },
+        {
+          "key": "direction",
+          "type": "select",
+          "label": "Direction",
+          "default": "left-right",
+          "options": [
+            "left-right",
+            "right-left",
+            "top-bottom",
+            "bottom-top"
+          ]
+        },
+        {
+          "key": "trail",
+          "type": "bool",
+          "label": "Leave a line behind",
+          "default": true
+        },
+        {
+          "key": "flare",
+          "type": "bool",
+          "label": "Lens flare",
+          "default": true
+        },
+        {
+          "key": "darken",
+          "type": "bool",
+          "label": "Black behind it",
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "flow-nodes",
+      "name": "Flow nodes",
+      "group": "Glow explainer",
+      "description": "A process as a design-tool flowchart: icon nodes pop in along a line, a cursor glides in, a PASTE tooltip shows, it clicks and a new step is pasted into the chain (the rest slide apart). With fail on, one node turns red, shakes and gets a red loss tag. Icon names: chat, doc, $, check, user, mail (anything else is written as a word).",
+      "seconds": 4,
+      "defaults": {
+        "x": 0.5,
+        "y": 0.5,
+        "enter": 6
+      },
+      "fields": [
+        {
+          "key": "nodes",
+          "type": "list",
+          "label": "Nodes",
+          "default": [
+            "chat",
+            "doc",
+            "$"
+          ]
+        },
+        {
+          "key": "insert",
+          "type": "text",
+          "label": "Pasted step",
+          "default": "Contract",
+          "help": "Empty = no cursor and no paste"
+        },
+        {
+          "key": "insertAt",
+          "type": "number",
+          "label": "Pasted after node",
+          "default": 1,
+          "min": 1,
+          "max": 6,
+          "step": 1
+        },
+        {
+          "key": "fail",
+          "type": "bool",
+          "label": "A node fails (turns red)",
+          "default": false
+        },
+        {
+          "key": "failAt",
+          "type": "number",
+          "label": "Failing node (0 = first)",
+          "default": 1,
+          "min": 0,
+          "max": 6,
+          "step": 1
+        },
+        {
+          "key": "failTag",
+          "type": "text",
+          "label": "Loss tag",
+          "default": "-$150"
+        },
+        {
+          "key": "stage",
+          "type": "select",
+          "label": "Stage",
+          "default": "grid",
+          "options": [
+            "none",
+            "light",
+            "dark",
+            "grid"
+          ],
+          "help": "The room behind it: none = straight over the footage; light / dark = a soft vignetted white or near-black stage; grid = light with a faint accent grid (a design-tool canvas)"
+        },
+        {
+          "key": "driftAmt",
+          "type": "number",
+          "label": "Camera drift",
+          "default": 1,
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "help": "The slow push and sway that keeps a held graphic alive. 0 = locked off"
+        }
+      ],
+      "triggers": [
+        "\\b(my (process|system|workflow)|step by step|pipeline)\\b"
+      ]
+    },
+    {
+      "id": "evidence-board",
+      "name": "Evidence board",
+      "group": "Glow explainer",
+      "description": "A detective's board on a dark wall: a sticky note lands in the middle, polaroids are pinned around it one by one, a red string draws to each, and the camera slowly pulls back over the web. Black name tags under the photos; no photo = a grey silhouette.",
+      "seconds": 4,
+      "defaults": {
+        "x": 0.5,
+        "y": 0.5,
+        "enter": 6
+      },
+      "fields": [
+        {
+          "key": "note",
+          "type": "text",
+          "label": "Sticky note",
+          "default": "High earners"
+        },
+        {
+          "key": "names",
+          "type": "list",
+          "label": "Names (one per photo, up to 6)",
+          "default": [
+            "Abi",
+            "Jack",
+            "Allan",
+            "Maya"
+          ]
+        },
+        {
+          "key": "photo1",
+          "type": "image",
+          "label": "Photo 1",
+          "default": ""
+        },
+        {
+          "key": "photo2",
+          "type": "image",
+          "label": "Photo 2",
+          "default": ""
+        },
+        {
+          "key": "photo3",
+          "type": "image",
+          "label": "Photo 3",
+          "default": ""
+        },
+        {
+          "key": "photo4",
+          "type": "image",
+          "label": "Photo 4",
+          "default": ""
+        },
+        {
+          "key": "photo5",
+          "type": "image",
+          "label": "Photo 5",
+          "default": ""
+        },
+        {
+          "key": "photo6",
+          "type": "image",
+          "label": "Photo 6",
+          "default": ""
+        },
+        {
+          "key": "stringColor",
+          "type": "color",
+          "label": "String",
+          "default": "#e3262b"
+        },
+        {
+          "key": "stage",
+          "type": "select",
+          "label": "Stage",
+          "default": "dark",
+          "options": [
+            "none",
+            "light",
+            "dark",
+            "grid"
+          ],
+          "help": "dark = the textured dark wall; none = straight over the footage; light / grid = the light stages"
+        },
+        {
+          "key": "pullBack",
+          "type": "bool",
+          "label": "Camera pulls back",
+          "default": true
+        },
+        {
+          "key": "driftAmt",
+          "type": "number",
+          "label": "Camera drift",
+          "default": 1,
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "help": "The slow push and sway that keeps a held graphic alive. 0 = locked off"
+        }
+      ],
+      "triggers": [
+        "\\b(connect(ed|ing)? the dots|high earners|my (clients|network)|everyone I (know|knew|worked with))\\b"
+      ]
+    },
+    {
+      "id": "glow-karaoke",
+      "name": "Glow karaoke",
+      "group": "Glow explainer",
+      "description": "The spoken sentence builds up word by word: the word being said is bright with a soft glow, the ones already said fall back dim, the camera eases to the line being spoken, and the key phrase gets an accent box wiped in behind it. A blinking underscore trails the last word. Best with Sync to words.",
+      "seconds": 4,
+      "defaults": {
+        "x": 0.5,
+        "y": 0.5,
+        "enter": 4
+      },
+      "fields": [
+        {
+          "key": "text",
+          "type": "text",
+          "label": "Sentence",
+          "default": "And the reason is simple. It was made to solve my problem"
+        },
+        {
+          "key": "highlight",
+          "type": "text",
+          "label": "Key phrase (accent box)",
+          "default": "my problem"
+        },
+        {
+          "key": "stage",
+          "type": "select",
+          "label": "Stage",
+          "default": "dark",
+          "options": [
+            "none",
+            "light",
+            "dark",
+            "grid"
+          ],
+          "help": "The room behind it: none = straight over the footage; light / dark = a soft vignetted white or near-black stage; grid = light with a faint accent grid (a design-tool canvas)"
+        },
+        {
+          "key": "size",
+          "type": "number",
+          "label": "Text size",
+          "default": 62,
+          "min": 24,
+          "max": 160,
+          "step": 2
+        },
+        {
+          "key": "cursor",
+          "type": "bool",
+          "label": "Blinking _ cursor",
+          "default": true
+        },
+        {
+          "key": "driftAmt",
+          "type": "number",
+          "label": "Camera drift",
+          "default": 1,
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "help": "The slow push and sway that keeps a held graphic alive. 0 = locked off"
+        }
+      ],
+      "triggers": [
+        "\\b(the reason is|here'?s the thing|the truth is|bottom line)\\b"
+      ]
+    },
+    {
+      "id": "logo-cloud",
+      "name": "Logo cloud",
+      "group": "Cinetic moves",
+      "description": "Real company and product marks in full colour (51: Google apps, Microsoft apps, Slack, Notion, Figma, Shopify, Stripe, Zoom, WhatsApp, YouTube, Instagram, ChatGPT, Claude, Gemini...) pop in one by one as app tiles on a ring, a row, a grid or scattered, then float. A name with no mark shows as a plain chip. Best with Sync to words: each logo lands on its spoken name.",
+      "seconds": 3,
+      "defaults": {
+        "x": 0.5,
+        "y": 0.5,
+        "enter": 6
+      },
+      "fields": [
+        {
+          "key": "logos",
+          "type": "list",
+          "label": "Logos",
+          "default": [
+            "Gmail",
+            "Slack",
+            "Notion",
+            "Google Drive",
+            "Zoom",
+            "Figma"
+          ],
+          "help": "Names, one per line (Google Sheets, gsheets and google-sheets all work)"
+        },
+        {
+          "key": "layout",
+          "type": "select",
+          "label": "Layout",
+          "default": "ring",
+          "options": [
+            "ring",
+            "row",
+            "grid",
+            "scatter"
+          ],
+          "help": "ring = around the title; row = a line (wraps at 6); grid; scatter = loose around the middle"
+        },
+        {
+          "key": "title",
+          "type": "text",
+          "label": "Centre line",
+          "default": "",
+          "help": "Optional words in the middle of the ring / above the row"
+        },
+        {
+          "key": "stage",
+          "type": "select",
+          "label": "Stage",
+          "default": "none",
+          "options": [
+            "none",
+            "light",
+            "dark",
+            "grid"
+          ],
+          "help": "The room behind it: none = straight over the footage; light / dark = a soft vignetted white or near-black stage; grid = light with a faint accent grid"
+        },
+        {
+          "key": "tile",
+          "type": "number",
+          "label": "Tile size",
+          "default": 120,
+          "min": 40,
+          "max": 300,
+          "step": 2
+        },
+        {
+          "key": "tiles",
+          "type": "bool",
+          "label": "White app tiles",
+          "default": true,
+          "help": "Off = the bare marks (a black mark takes its white version on the dark stage)"
+        },
+        {
+          "key": "driftAmt",
+          "type": "number",
+          "label": "Camera drift",
+          "default": 1,
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "help": "The slow push and sway that keeps a held graphic alive. 0 = locked off"
+        }
+      ],
+      "triggers": [
+        "\\b(works with|integrat\\w*|connects? (to|with)|tools? (like|such as)|apps? (like|such as))\\b",
+        "\\b(gmail|slack|notion|google drive|google sheets|zoom|figma|shopify|stripe|whatsapp|chatgpt|canva|trello|zapier|hubspot|salesforce)\\b"
+      ]
+    },
+    {
+      "id": "blur-sweep",
+      "name": "Blur sweep",
+      "group": "Cinetic moves",
+      "description": "A line comes into focus left to right, each letter sharpening from a heavy blur inside a soft front a few letters wide. Calm: a quote, a message, a line that should feel spoken. Slow by nature (a 30-letter line takes about 45 frames); the range bar or Sync to words paces it.",
+      "seconds": 3,
+      "defaults": {
+        "x": 0.5,
+        "y": 0.5,
+        "enter": 4
+      },
+      "fields": [
+        {
+          "key": "text",
+          "type": "text",
+          "label": "Line",
+          "default": "Some things you only learn the hard way"
+        },
+        {
+          "key": "accentWords",
+          "type": "list",
+          "label": "Accent words",
+          "default": [],
+          "help": "Words drawn in the accent"
+        },
+        {
+          "key": "stage",
+          "type": "select",
+          "label": "Stage",
+          "default": "none",
+          "options": [
+            "none",
+            "light",
+            "dark",
+            "grid"
+          ],
+          "help": "The room behind it: none = straight over the footage; light / dark = a soft vignetted white or near-black stage; grid = light with a faint accent grid"
+        },
+        {
+          "key": "size",
+          "type": "number",
+          "label": "Text size",
+          "default": 96,
+          "min": 24,
+          "max": 220,
+          "step": 2
+        },
+        {
+          "key": "speed",
+          "type": "number",
+          "label": "Letters per frame",
+          "default": 0.8,
+          "min": 0.1,
+          "max": 4,
+          "step": 0.1
+        },
+        {
+          "key": "soft",
+          "type": "number",
+          "label": "Soft front (letters)",
+          "default": 7,
+          "min": 1,
+          "max": 20,
+          "step": 1
+        },
+        {
+          "key": "blur",
+          "type": "number",
+          "label": "Blur (px)",
+          "default": 14,
+          "min": 0,
+          "max": 40,
+          "step": 1
+        },
+        {
+          "key": "driftAmt",
+          "type": "number",
+          "label": "Camera drift",
+          "default": 0.6,
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "help": "The slow push and sway that keeps a held graphic alive. 0 = locked off"
+        }
+      ],
+      "triggers": [
+        "\\b(i (still )?remember|she said|he said|they said|the lesson|i learned)\\b"
+      ]
+    },
+    {
+      "id": "scale-jump",
+      "name": "Scale jump",
+      "group": "Cinetic moves",
+      "description": "Size as meaning: the first word arrives giant, cropped by the frame and pushing in, cuts to a middle size, then to line size, and the rest of the line joins word by word. Keep the first word short (up to about 9 letters). Best with Sync to words.",
+      "seconds": 2.5,
+      "defaults": {
+        "x": 0.5,
+        "y": 0.5,
+        "enter": 4
+      },
+      "fields": [
+        {
+          "key": "text",
+          "type": "text",
+          "label": "Line",
+          "default": "Everything changed that year"
+        },
+        {
+          "key": "accentWords",
+          "type": "list",
+          "label": "Accent words",
+          "default": [],
+          "help": "Words drawn in the accent"
+        },
+        {
+          "key": "stage",
+          "type": "select",
+          "label": "Stage",
+          "default": "none",
+          "options": [
+            "none",
+            "light",
+            "dark",
+            "grid"
+          ],
+          "help": "The room behind it: none = straight over the footage; light / dark = a soft vignetted white or near-black stage; grid = light with a faint accent grid"
+        },
+        {
+          "key": "size",
+          "type": "number",
+          "label": "Line size",
+          "default": 150,
+          "min": 40,
+          "max": 260,
+          "step": 2
+        },
+        {
+          "key": "big",
+          "type": "number",
+          "label": "Giant (x line size)",
+          "default": 3.9,
+          "min": 1.5,
+          "max": 6,
+          "step": 0.1
+        },
+        {
+          "key": "hold",
+          "type": "number",
+          "label": "Giant holds (frames)",
+          "default": 9,
+          "min": 3,
+          "max": 30,
+          "step": 1
+        },
+        {
+          "key": "driftAmt",
+          "type": "number",
+          "label": "Camera drift",
+          "default": 0.7,
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "help": "The slow push and sway that keeps a held graphic alive. 0 = locked off"
+        }
+      ],
+      "triggers": [
+        "^\\s*(everything|nothing|never|always|boom|done|stop|why|this)\\b"
+      ]
+    },
+    {
+      "id": "ring-burst",
+      "name": "Ring burst",
+      "group": "Cinetic moves",
+      "description": "On the moment that matters, a halftone ring of dots in the accent grows out from a point and thins as it goes; the footage can dim for the moment and lift again. No flash. Once, on the beat or word that matters; optionally a short word in the middle. Short: about 16 frames.",
+      "seconds": 1,
+      "defaults": {
+        "x": 0.5,
+        "y": 0.5,
+        "enter": 0
+      },
+      "fields": [
+        {
+          "key": "word",
+          "type": "text",
+          "label": "Word in the middle",
+          "default": "",
+          "help": "Optional, one short word"
+        },
+        {
+          "key": "reach",
+          "type": "number",
+          "label": "Reach (x short side)",
+          "default": 0.36,
+          "min": 0.1,
+          "max": 0.8,
+          "step": 0.01
+        },
+        {
+          "key": "dur",
+          "type": "number",
+          "label": "Ring (frames)",
+          "default": 16,
+          "min": 6,
+          "max": 60,
+          "step": 1
+        },
+        {
+          "key": "dim",
+          "type": "number",
+          "label": "Dim behind",
+          "default": 0,
+          "min": 0,
+          "max": 0.6,
+          "step": 0.05,
+          "help": "How dark the footage gets for the moment (0 = not at all, 0.35 = as measured)"
+        },
+        {
+          "key": "pitch",
+          "type": "number",
+          "label": "Dot pitch (x short side)",
+          "default": 0.015,
+          "min": 0.006,
+          "max": 0.04,
+          "step": 0.001
+        },
+        {
+          "key": "size",
+          "type": "number",
+          "label": "Word size",
+          "default": 120,
+          "min": 30,
+          "max": 260,
+          "step": 2
         }
       ]
     }

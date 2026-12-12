@@ -104,6 +104,48 @@ export function burst(cx: number, cy: number, r0: number, r1: number, count = 9,
     return d.trim();
 }
 
+// Burst lines round a rectangle (w x h): rays leave each edge straight out and the corners diagonally, for marking a
+// wide object (a block, a button) where a round burst would cut across its ends.
+export function burstRect(cx: number, cy: number, w: number, h: number, len: number, seed = 1, perLong = 4, perShort = 1) {
+    let d = '';
+    const hw = w / 2, hh = h / 2;
+    const ray = (x: number, y: number, ux: number, uy: number, i: number) => {
+        const l = len * (0.8 + rand(seed + i) * 0.4), a = Math.atan2(uy, ux) + j(seed, i, 0.06);
+        d += `M ${n(x)} ${n(y)} L ${n(x + Math.cos(a) * l)} ${n(y + Math.sin(a) * l)} `;
+    };
+    let i = 0;
+    for (let k = 0; k < perLong; k++) {
+        const x = cx - hw + (w * (k + 0.5)) / perLong;
+        ray(x, cy - hh, 0, -1, i++); ray(x, cy + hh, 0, 1, i++);
+    }
+    for (let k = 0; k < perShort; k++) {
+        const y = cy - hh + (h * (k + 0.5)) / perShort;
+        ray(cx - hw, y, -1, 0, i++); ray(cx + hw, y, 1, 0, i++);
+    }
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) ray(cx + sx * hw, cy + sy * hh, sx, sy, i++);
+    return d.trim();
+}
+
+// An oval ring of marks pointing outward, long dashes alternating with small dots (a hand-drawn "pop" round an object).
+// rx / ry = the ring's radii; each mark is its own path so it can be drawn on by itself. skip(angle) leaves a gap
+// (e.g. the side facing a neighbouring object).
+export function burstOval(cx: number, cy: number, rx: number, ry: number, len: number, count = 22, seed = 1,
+    skip: (a: number) => boolean = () => false) {
+    const out: { d: string; dot: boolean }[] = [];
+    for (let i = 0; i < count; i++) {
+        const a = -Math.PI / 2 + (Math.PI * 2 * i) / count + j(seed, i, 0.07);
+        if (skip(a)) continue;
+        const c = Math.cos(a), sn = Math.sin(a);
+        const x0 = cx + c * rx, y0 = cy + sn * ry;
+        let nx = c / rx, ny = sn / ry; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;   // the ellipse's outward normal
+        const dot = i % 2 === 1;
+        const l = dot ? len * (0.08 + rand(seed + i * 1.7) * 0.1) : len * (0.55 + rand(seed + i) * 0.5);
+        const off = dot ? len * 0.25 : 0;
+        out.push({ dot, d: `M ${n(x0 + nx * off)} ${n(y0 + ny * off)} L ${n(x0 + nx * (off + l))} ${n(y0 + ny * (off + l))}` });
+    }
+    return out;
+}
+
 // A curved arrow from A to B: the shaft, and the head as its own path (so it can be drawn last).
 export function arrow(ax: number, ay: number, bx: number, by: number, bend = 0.22, head = 34, seed = 1) {
     const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
@@ -129,6 +171,9 @@ export const ICONS: Record<string, string[]> = {
     warning: ['M50 12 L91 84 L9 84 Z', 'M50 38 L50 62', 'M50 72 L50 74'],
     chart: ['M14 14 L14 86 L88 86', 'M24 72 L42 50 L56 62 L84 28', 'M66 28 L84 28 L84 46'],
     target: ['M50 10 A40 40 0 1 1 49.9 10 Z', 'M50 28 A22 22 0 1 1 49.9 28', 'M50 44 A6 6 0 1 1 49.9 44'],
-    phone: ['M32 8 L68 8 C72 8 74 10 74 14 L74 86 C74 90 72 92 68 92 L32 92 C28 92 26 90 26 86 L26 14 C26 10 28 8 32 8 Z', 'M44 16 L56 16', 'M46 84 L54 84']
+    phone: ['M32 8 L68 8 C72 8 74 10 74 14 L74 86 C74 90 72 92 68 92 L32 92 C28 92 26 90 26 86 L26 14 C26 10 28 8 32 8 Z', 'M44 16 L56 16', 'M46 84 L54 84'],
+    pin: ['M50 94 C40 76 22 60 22 38 C22 21 35 8 50 8 C65 8 78 21 78 38 C78 60 60 76 50 94 Z', 'M50 27 A11 11 0 1 1 49.9 27'],
+    bowl: ['M12 52 L88 52 C88 74 72 88 50 88 C28 88 12 74 12 52 Z', 'M56 46 L82 12', 'M64 48 L92 20', 'M30 52 C30 42 38 42 38 32', 'M46 52 C46 42 54 42 54 32'],
+    calendar: ['M16 20 L84 20 L84 88 L16 88 Z', 'M16 38 L84 38', 'M32 10 L32 28', 'M68 10 L68 28', 'M30 54 L40 54', 'M46 54 L56 54', 'M62 54 L72 54', 'M30 70 L40 70', 'M46 70 L56 70']
 };
 export const ICON_NAMES = Object.keys(ICONS);

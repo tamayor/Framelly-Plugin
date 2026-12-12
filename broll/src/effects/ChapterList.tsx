@@ -5,13 +5,14 @@ import { interpolate } from 'remotion';
 import { Common, FONT, Place, ease, useInOut } from '../lib/common';
 import { readable, useVibe } from '../lib/vibe';
 
-type P = Common & { title: string; items: string[]; active: number; total: number; footer: string; panel: string };
+type P = Common & { title: string; items: string[]; active: number; total: number; first?: number; footer: string; panel: string };
 
 export const ChapterList: React.FC<P> = (p) => {
     const { frame, inn, out } = useInOut(p, () => 14);
     const items = (p.items && p.items.length ? p.items : ['Item']).slice(0, 30);
     const act = Math.max(1, Math.min(items.length, Math.round(p.active || 1)));
-    const total = Math.round(p.total || 0) || items.length;
+    const off = Math.max(1, Math.round(p.first || 1)) - 1;   // number of the first item - 1: one clip per chapter can list just its own item
+    const total = Math.round(p.total || 0) || items.length + off;
     const move = interpolate(frame, [2, 14], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease });
     const rowH = 40;
     const hl = (act - 2 + move) * rowH;   // from the previous row to this one
@@ -30,7 +31,7 @@ export const ChapterList: React.FC<P> = (p) => {
                 transform: enter > 0 ? `translateX(${(1 - inn) * 80}px)` : 'none', fontFamily: classic ? FONT.sans : L.v.font.body }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: classic ? FONT.mono : L.v.font.label, fontSize: 14, letterSpacing: 2.5,
                     color: classic ? 'rgba(255,255,255,.65)' : L.dim, textTransform: 'uppercase', padding: '0 8px 10px' }}>
-                    <span>{p.title}</span><span style={{ color: classic || L.accent !== L.ink ? L.accent : L.ink }}>{pad(act)} / {pad(total)}</span>
+                    <span>{p.title}</span><span style={{ color: classic || L.accent !== L.ink ? L.accent : L.ink }}>{pad(act + off)} / {pad(total)}</span>
                 </div>
                 <div style={{ position: 'relative' }}>
                     <div style={{ position: 'absolute', left: 0, right: 0, top: Math.max(0, hl), height: rowH - 4, borderRadius: L.r(7), background: hlBg }} />
@@ -39,7 +40,7 @@ export const ChapterList: React.FC<P> = (p) => {
                         return (
                             <div key={i} style={{ position: 'relative', height: rowH, display: 'flex', alignItems: 'center', gap: 10, padding: '0 8px',
                                 marginBottom: 0, color: on ? hlInk : ink, fontSize: 21, fontWeight: on ? 600 : 500 }}>
-                                <span style={{ fontFamily: FONT.mono, fontSize: 12, opacity: 0.55, width: 18 }}>{pad(i + 1)}</span>{t}
+                                <span style={{ fontFamily: FONT.mono, fontSize: 12, opacity: 0.55, width: 18 }}>{pad(i + 1 + off)}</span>{t}
                             </div>
                         );
                     })}

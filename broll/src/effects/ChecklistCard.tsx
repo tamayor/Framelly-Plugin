@@ -5,7 +5,7 @@ import { spring } from 'remotion';
 import { Common, Place, clamp, prog, useInOut, wordTimes } from '../lib/common';
 import { useVibe } from '../lib/vibe';
 
-type P = Common & { title: string; items: string[]; done: number; strike: boolean; counter: boolean; dark: boolean };
+type P = Common & { title: string; items: string[]; done: number; strike: boolean; counter: boolean; dark: boolean; reveal: boolean };
 
 export const ChecklistCard: React.FC<P> = (p) => {
     const items = (Array.isArray(p.items) && p.items.length ? p.items : ['First thing']).map(String).slice(0, 7);
@@ -18,6 +18,9 @@ export const ChecklistCard: React.FC<P> = (p) => {
     const times = wordTimes(p, done);
     const frame = times ? real : f0;
     const tickAt = (i: number) => (times ? times[i] : 10 + i * gap);
+    // reveal: with word times, each line slides in just before it is spoken (ticked lines only; the rest come in
+    // with the card) instead of all lines coming in with the card
+    const rowFrom = (i: number) => (p.reveal && times && i < done ? Math.max(0, times[i] - 6) : 3 + i * Math.max(1, L.stagger - 1));
     const ticked = items.reduce((c, _, i) => c + (i < done && frame >= tickAt(i) + 3 ? 1 : 0), 0);
 
     return (
@@ -31,7 +34,7 @@ export const ChecklistCard: React.FC<P> = (p) => {
                 )}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     {items.map((t, i) => {
-                        const rowIn = spring({ frame: f0 - 3 - i * Math.max(1, L.stagger - 1), fps, config: L.spring });
+                        const rowIn = spring({ frame: (p.reveal && times && i < done ? frame : f0) - rowFrom(i), fps, config: L.spring });
                         const on = i < done ? prog(frame, tickAt(i), tickAt(i) + 6) : 0;
                         const pop = i < done && frame >= tickAt(i) ? spring({ frame: frame - tickAt(i), fps, config: { ...L.spring, damping: Math.min(11, L.spring.damping) } }) : 0;
                         return (

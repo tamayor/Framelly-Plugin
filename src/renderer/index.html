@@ -43,6 +43,7 @@
     <link rel="stylesheet" href="./css/bottom-dock.css">
     <link rel="stylesheet" href="./css/sliders.css">
     <link rel="stylesheet" href="./css/use-dock.css">
+    <link rel="stylesheet" href="./css/online-sources.css">
     <link rel="stylesheet" href="./css/compact.css">
     <!-- Classic (non-module) scripts sharing one global scope. ORDER MATTERS: each file may use what the files
          above it declare at load time; app/boot.js starts the panel and must stay last. -->
@@ -124,6 +125,7 @@
     <script src="./js/library/broll/tab.js" defer></script>
     <script src="./js/library/text-style.js" defer></script>
     <script src="./js/library/settings.js" defer></script>
+    <script src="./js/library/online-sources.js" defer></script>
     <script src="./js/core/idle.js" defer></script>
     <script src="./js/timeline/bottom-dock.js" defer></script>
     <script src="./js/ui/compact.js" defer></script>
@@ -188,7 +190,7 @@
         <button id="tabBtnPrompt" class="tab" aria-label="Prompt" title="Prompt: the job prompt for Claude"><span class="tab-ico"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/><path d="M5.5 6.2h5M5.5 8h3"/></svg></span><span class="tab-txt">Prompt</span></button>
     </nav>
 
-    <!-- ============================ SETTINGS sheet (header gear): Style | Placement | App (js/ui/settings-sheet.js) ============================ -->
+    <!-- ============================ SETTINGS sheet (header gear): Style | Placement | App | Online sources (js/ui/settings-sheet.js) ============================ -->
     <div id="settingsBackdrop" class="sheet-backdrop hidden"></div>
     <aside id="settingsSheet" class="sheet hidden no-preset" role="dialog" aria-label="Settings" data-st="style">
         <div class="sheet-head">
@@ -196,6 +198,7 @@
                 <button type="button" class="on" data-st="style" role="tab" aria-selected="true">Style</button>
                 <button type="button" data-st="placement" role="tab" aria-selected="false">Placement</button>
                 <button type="button" data-st="app" role="tab" aria-selected="false">App</button>
+                <button type="button" data-st="sources" role="tab" aria-selected="false" title="Online sources: free media sites Claude searches in Chrome when a video needs footage or pictures">Online sources</button>
             </div>
             <button type="button" id="settingsClose" class="more-btn" aria-label="Close settings" title="Close">×</button>
         </div>
@@ -280,6 +283,29 @@
                     <label class="inset-row">
                         <span class="ir-text"><span>Keep on top</span><span class="ir-sub">Pins the panel above DaVinci Resolve</span></span>
                         <input type="checkbox" class="switch" id="pin" aria-label="Keep on top" checked></label>
+                </div>
+            </div>
+
+            <!-- Online sources: free media sites Claude searches in the browser (js/library/online-sources.js, src/main/media-sources.js) -->
+            <div class="sheet-pane hidden" data-st="sources">
+                <div class="inset-title">Online sources</div>
+                <div class="inset-caption src-intro">Free, public domain sites Claude searches in Chrome when a video needs footage, pictures or sound effects. No API keys. Add any site you trust.</div>
+                <div id="srcList" class="inset-group"></div>
+                <button type="button" id="srcRestore" class="ghost src-restore hidden">Show hidden sites</button>
+
+                <div class="inset-title">Add your own</div>
+                <div class="inset-group pad src-add" data-sk="both">
+                    <input type="text" id="srcName" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Name, e.g. Prelinger Archives" aria-label="Source name">
+                    <input type="url" id="srcUrl" autocomplete="off" spellcheck="false" placeholder="Link, e.g. https://archive.org/details/prelinger" aria-label="Source link" title="The site's address. Put {q} where the search words go to make it a search link, e.g. https://example.com/search?q={q}">
+                    <div class="seg src-kind" role="tablist" aria-label="What it has">
+                        <button type="button" class="on" data-sk="both" role="tab" aria-selected="true">Both</button>
+                        <button type="button" data-sk="video" role="tab" aria-selected="false">Video</button>
+                        <button type="button" data-sk="photo" role="tab" aria-selected="false">Photos</button>
+                        <button type="button" data-sk="sfx" role="tab" aria-selected="false">Sound effects</button>
+                    </div>
+                    <input type="text" id="srcNote" maxlength="300" autocomplete="off" placeholder="Note for Claude (optional): licence, what it's good for" aria-label="Note">
+                    <button type="button" id="srcAdd" class="primary">Add source</button>
+                    <div id="srcStatus" class="status"></div>
                 </div>
             </div>
         </div>

@@ -24,3 +24,6 @@ data-location.json
 
 # Built installers (npm run dist / installer build)
 Installers/
+
+# Local app state (window size, update log, colour picker helpers)
+_app/

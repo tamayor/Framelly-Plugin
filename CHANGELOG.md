@@ -2,6 +2,21 @@
 
 Notable changes to Framelly. The plugin's version is in `package.json` and `manifest.xml`.
 
+## Unreleased: measured motion, librosa beats, Cinetic moves
+
+### Added
+
+- **Measured In curves** (B-roll common field `curve`, "In curve"): 12 eases fitted to 53 professional motion-design
+  films, from motionmaxxing (github.com/Tejashmakwana/motionmaxxing, Apache-2.0) in `broll/src/lib/measured.tsx`.
+  Empty keeps the vibe's spring, so every placed clip looks as before; a vibe can name one in `motion.curve`.
+- **librosa beat engine** for `find_beats` (`engine`: auto / librosa / ffmpeg; `src/python/beats_librosa.py`, run with
+  the speech engine's Python). Auto uses librosa when it is installed there, else the ffmpeg grid. librosa adds each
+  beat's strength and `hits` (every drum / note onset) for sound hits that fall off the grid. Speech still comes out as
+  no steady pulse (pulse clarity 0.1-0.15 against 0.5-0.7 for music; the 0.3 gate is unchanged).
+- **Cinetic moves** B-roll group, ported from cinetic (github.com/Leonxlnx/cinetic, MIT): Logo cloud (51 real
+  full-colour marks in `broll/src/logos/`, credits and trademark owners in `CREDITS.md`, on app tiles as a ring, row,
+  grid or scatter), Blur sweep, Scale jump and Ring burst.
+
 ## Unreleased: renamed to Framelly
 
 ### Changed

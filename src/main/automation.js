@@ -38,6 +38,7 @@ const MEDIA = require('./media-analysis');
 const { layoutFor, passes, presetInfo, resolveTags } = require('./auto-plan');
 const { place: placeTool } = require('./auto-place');
 const { checkToolArgs } = require('./tool-schemas');
+const { sourcesForRules } = require('./media-sources');
 const { currentTimeline, placed, subtitleAt, swapAudioIds, waitFree } = require('./auto-session');
 
 const ENDPOINT_DIR = require('./names').HOME_DIR;      // ~/.framelly
@@ -212,7 +213,7 @@ const TOOLS = {
     // The media under a frame range (for the MCP script's own ffmpeg work): file, track and source mapping per clip.
     async timeline_media(args) { return CUTTOOLS.timelineMedia(args || {}); },
 
-    async get_rules() { return Object.assign({ file: RULES_FILE }, loadRules()); },
+    async get_rules() { return Object.assign({ file: RULES_FILE }, loadRules(), { mediaSources: sourcesForRules() }); },
 
     async set_rules(args) {
         const cur = loadRules();

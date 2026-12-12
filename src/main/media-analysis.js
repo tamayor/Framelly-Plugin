@@ -358,10 +358,63 @@ function beatGrid(env, opts) {
     return { tempoBpm: Math.round(600 / period) / 10, period: r3(period), confidence: r3(confidence), beats };
 }
 
+// engine: 'auto' (default: librosa when the speech engine's Python has it, else ffmpeg) | 'librosa' | 'ffmpeg'.
+// Both answer { tempoBpm, period, confidence, beats: [{ t, supported }], engine }; librosa adds each beat's strength
+// (0..1) and onsets: every drum / note hit [{ t, strength }], for sound hits and pops that are not on the grid.
 async function findBeats(file, opts) {
     const o = opts || {};
+    const want = String(o.engine || 'auto').toLowerCase();
+    let note = null;
+    if (want !== 'ffmpeg') {
+        try {
+            const g = await librosaBeats(file, o);
+            if (g) return g;
+            if (want === 'librosa') throw new Error('librosa is not installed: ' + ASR_VENV + '/bin/python3 -m pip install librosa');
+        } catch (e) {
+            if (e.message === 'Cancelled' || want === 'librosa') throw e;
+            note = 'librosa failed (' + e.message.split('\n')[0].slice(0, 160) + '); measured with ffmpeg';
+        }
+    }
     const env = await audioEnvelope(file, { start: o.start, duration: o.duration, bands: true });
-    return beatGrid(env, o);
+    return Object.assign(beatGrid(env, o), { engine: 'ffmpeg' }, note ? { note } : null);
+}
+
+// The Python that has librosa (looked up once a run; null = none).
+let librosaPy;
+async function librosaPython() {
+    if (librosaPy !== undefined) return librosaPy;
+    librosaPy = null;
+    for (const py of pythonCandidates()) if (await hasModule(py, 'librosa')) { librosaPy = py; break; }
+    return librosaPy;
+}
+
+// src/python/beats_librosa.py on a 22.05 kHz mono WAV of the window; null when no Python has librosa.
+async function librosaBeats(file, o) {
+    const py = await librosaPython();
+    if (!py) return null;
+    const script = path.join(__dirname, '..', 'python', 'beats_librosa.py');
+    const start = o.start || 0, dur = o.duration || 0;
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'framelly-beats-'));
+    const wav = path.join(tmp, 'music.wav');
+    try {
+        await runFfmpeg(windowArgs(needFile(file), start, dur).concat(['-vn', '-map', '0:a:0', '-ac', '1', '-ar', '22050', '-c:a', 'pcm_s16le', '-y', wav]));
+        const out = await new Promise((resolve, reject) => {
+            execFile(py, ['-I', script, wav, String(o.minBpm || 60), String(o.maxBpm || 200)], { timeout: 300000, maxBuffer: 32 * 1024 * 1024 },
+                (err, stdout, stderr) => err ? reject(new Error(String(stderr || err.message).trim().split('\n').slice(-2).join(' | '))) : resolve(stdout));
+        });
+        const line = String(out).trim().split('\n').filter(l => l.startsWith('{')).pop();
+        const j = JSON.parse(line || '{}');
+        const minConf = Number.isFinite(o.minConfidence) ? o.minConfidence : 0.3;
+        const shift = (x) => Object.assign({}, x, { t: r3(x.t + start) });
+        if (!j.tempoBpm || j.confidence < minConf) {
+            return { tempoBpm: null, confidence: j.confidence || 0, beats: [], onsets: (j.onsets || []).map(shift), engine: 'librosa',
+                why: j.why || 'no steady pulse (speech, ambience or free time)' };
+        }
+        return { tempoBpm: j.tempoBpm, period: j.period, confidence: j.confidence, engine: 'librosa',
+            beats: j.beats.map(b => Object.assign(shift(b), { supported: b.strength >= 0.3 })), onsets: j.onsets.map(shift) };
+    } finally {
+        try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* temp folder */ }
+    }
 }
 
 // ------------------------------------------------------------------ timeline <-> file time
@@ -1235,10 +1288,18 @@ async function analyseTimeline(kind, media, opts) {
                 for (const l of c.luma) { const f = map.toFrame(l.t); if (inside(f)) res.luma.push({ t: f, y: l.y, track: s.track }); }
                 for (const e of [s.tlStart, s.tlEnd]) if (e > media.from && e < media.to) res.cuts.push({ frame: e, track: clip.track, edit: true });
             } else if (kind === 'beats') {
-                const g = await findBeats(s.file, Object.assign({}, win, { minBpm: o.minBpm, maxBpm: o.maxBpm }));
-                clip.tempoBpm = g.tempoBpm; clip.confidence = g.confidence;
+                const g = await findBeats(s.file, Object.assign({}, win, { minBpm: o.minBpm, maxBpm: o.maxBpm, engine: o.engine }));
+                clip.tempoBpm = g.tempoBpm; clip.confidence = g.confidence; clip.engine = g.engine;
                 if (!g.tempoBpm) res.warnings.push(clip.name + ': ' + (g.why || 'no beat'));
-                for (const x of g.beats) { const f = map.toFrame(x.t); if (inside(f)) res.beats.push({ frame: fr(f), supported: x.supported }); }
+                if (g.note) res.warnings.push(clip.name + ': ' + g.note);
+                for (const x of g.beats) {
+                    const f = map.toFrame(x.t);
+                    if (inside(f)) res.beats.push(Object.assign({ frame: fr(f), supported: x.supported }, x.strength !== undefined ? { strength: x.strength } : null));
+                }
+                if (g.onsets) {
+                    res.hits = res.hits || [];
+                    for (const x of g.onsets) { const f = map.toFrame(x.t); if (inside(f)) res.hits.push({ frame: fr(f), strength: x.strength }); }
+                }
             }
         } catch (e) {
             if (e.message === 'Cancelled') throw e;

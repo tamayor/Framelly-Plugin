@@ -8,7 +8,9 @@ import { loadFont as loadSerif } from '@remotion/google-fonts/InstrumentSerif';
 import { loadFont as loadMono } from '@remotion/google-fonts/JetBrainsMono';
 import { loadFont as loadGaramond } from '@remotion/google-fonts/EBGaramond';
 import { loadFont as loadArimo } from '@remotion/google-fonts/Arimo';
-import { vibeSpring } from './vibe';
+import { loadFont as loadPoppins } from '@remotion/google-fonts/Poppins';
+import { vibeCurve, vibeSpring } from './vibe';
+import { measured } from './measured';
 
 export const FONT = {
     sans: loadInter('normal', { weights: ['400', '500', '600', '700', '800'], subsets: ['latin'] }).fontFamily,
@@ -20,7 +22,9 @@ export const FONT = {
     // (Chrome on macOS has it); Arimo, its metric twin, stands in where it is missing. Arial has no 800: bold = 700.
     garamond: loadGaramond('normal', { weights: ['400', '500', '600', '700', '800'], subsets: ['latin'] }).fontFamily,
     garamondItalic: loadGaramond('italic', { weights: ['400', '500', '600'], subsets: ['latin'] }).fontFamily,
-    arial: `Arial, ${loadArimo('normal', { weights: ['400', '700'], subsets: ['latin'] }).fontFamily}, sans-serif`
+    arial: `Arial, ${loadArimo('normal', { weights: ['400', '700'], subsets: ['latin'] }).fontFamily}, sans-serif`,
+    // Glow Pop vibe (2026-12-11): the geometric heavy sans of the motion-designer explainer look
+    poppins: loadPoppins('normal', { weights: ['400', '500', '600', '700', '800'], subsets: ['latin'] }).fontFamily
 };
 
 export type Common = {
@@ -34,6 +38,7 @@ export type Common = {
     _ends?: number[];  // ...and the frame it is fully in (the word lane's matcha head; set by hand when _manual)
     _manual?: boolean;   // the build lands at the end of the In (delay + enter): the B-roll tab's range bar sets it
     settle?: number;   // frame (from the clip start) where the build has fully landed; 0 = the effect's own pace
+    curve?: string;    // a measured ease for the In (lib/measured.tsx); empty = the vibe's curve, else its spring
     // set by the renderer from the timeline
     _w?: number; _h?: number; _fps?: number; _frames?: number;
 };
@@ -60,7 +65,10 @@ export function useInOut(p: Common, buildEnd?: (D: number, fps: number) => numbe
     const fit = p.fitIn && !(settle > 0) ? Math.max(1, Math.round(enter)) : 0;
     const target = settle > 0 ? settle : fit;
     const frame = target > 0 && b0 > 0 ? (raw <= target ? raw * b0 / target : b0 + (raw - target)) : raw;
-    const inn = real < delay ? 0 : enter <= 0 ? 1 : spring({ frame: fit ? raw : frame, fps, durationInFrames: Math.max(1, Math.round(enter)), config: vibeSpring(p) });
+    // The In: a measured curve when the clip or its vibe names one, otherwise the vibe's spring (the look before curves)
+    const curve = measured(p.curve || vibeCurve(p));
+    const inFrame = fit ? raw : frame, inLen = Math.max(1, Math.round(enter));
+    const inn = real < delay ? 0 : enter <= 0 ? 1 : curve ? curve(inFrame / inLen) : spring({ frame: inFrame, fps, durationInFrames: inLen, config: vibeSpring(p) });
     const out = 1;   // no animation out: the finished graphic holds to the clip's last frame (props.exit is ignored)
     return { frame, raw, real, fps, durationInFrames, inn, out, enter, exit, delay };
 }

@@ -38,7 +38,7 @@ const TOOLS = [
             lead: { type: 'integer', minimum: 0 }
         }, ['itemId'])
     },
-    { name: 'get_rules', description: 'The editing rules every placement follows (allowed emoji tags, forced font and text colour, MultiText emphasis font/colour, video layer policy, safe area, MultiText emphasis, sound, free-text notes).', inputSchema: S() },
+    { name: 'get_rules', description: 'The editing rules every placement follows (allowed emoji tags, forced font and text colour, MultiText emphasis font/colour, video layer policy, safe area, MultiText emphasis, sound, free-text notes), plus mediaSources: the free media sites (Settings > Online sources) to search in the browser when footage, pictures or sound effects are missing.', inputSchema: S() },
     {
         name: 'set_rules',
         description: 'Change the editing rules (saved to edit-rules.json in the user\'s library folder; only the given fields change). Use when the user says e.g. "only use 🔥 and 💰 presets", "use only Poppins ExtraBold", "make the text white", "emphasis in Larken Black yellow", "keep text on V4", "never cover faces".',
@@ -331,7 +331,7 @@ const TOOLS = [
     },
     {
         name: 'find_beats',
-        description: 'The beat grid of the music (onset envelope in three bands, tempo by autocorrelation, phase by comb, each beat moved onto a measured hit when there is one: supported). On the timeline: the music clips (audioTrack, else the highest audio track holding audio-only files). Speech, ambience or free-time music has no steady pulse: tempoBpm null, nothing invented. Use it to land animation in-points, pops and sound hits on the beat.',
+        description: 'The beat grid of the music. Engine librosa (default when installed in the speech engine\'s Python: tempo, beat tracking and every drum / note hit) or ffmpeg (onset envelope in three bands, tempo by autocorrelation, phase by comb). Each beat says whether a measured hit supports it (supported; librosa adds strength 0..1); librosa also returns hits: every onset with its strength, for sound hits and pops that fall off the grid. On the timeline: the music clips (audioTrack, else the highest audio track holding audio-only files). Speech, ambience or free-time music has no steady pulse: tempoBpm null, nothing invented. Use it to land animation in-points, pops and sound hits on the beat.',
         inputSchema: S({ subtitles: { type: 'array', items: { type: 'integer', minimum: 1 }, description: 'Analyse these subtitles\' span (first start to last end)' },
             startFrame: { type: 'integer', description: 'First timeline frame (default: the timeline start)' },
             endFrame: { type: 'integer', description: 'Last timeline frame (default: the timeline end)' },
@@ -340,7 +340,8 @@ const TOOLS = [
             duration: { type: 'number', description: 'With path: seconds to analyse (default: to the end)' },
             audioTrack: { type: 'integer', minimum: 1 },
             minBpm: { type: 'number', description: 'Default 60' },
-            maxBpm: { type: 'number', description: 'Default 200' } })
+            maxBpm: { type: 'number', description: 'Default 200' },
+            engine: { type: 'string', enum: ['auto', 'librosa', 'ffmpeg'], description: 'auto (default) = librosa when installed, else ffmpeg' } })
     },
     {
         name: 'transcribe_words',
@@ -439,7 +440,7 @@ const TOOLS = [
         inputSchema: S({
             effect: { type: 'string', description: 'Effect id from list_broll (e.g. comment-drop)' },
             props: { type: 'object', description: 'Field values; omitted fields use the defaults' },
-            vibe: { type: ['string', 'object'], description: 'The look, for this call only (effects keep their own look without one). A starter id from list_broll `vibes` (clean-glass, bold-pop, editorial, dark-tech, sketch), or { base: "<starter>", ...changes } to fit the video: accent, card, ink, border, dark, corners (0..2), outline, font (sans | serif | serifItalic | mono | hand), displayFont / bodyFont / labelFont / numFont, weight, motion (soft | snappy | bouncy | calm | steps). Use the same vibe on every placement of a video' },
+            vibe: { type: ['string', 'object'], description: 'The look, for this call only (effects keep their own look without one). A starter id from list_broll `vibes` (clean-glass, bold-pop, editorial, dark-tech, sketch, glow-pop), or { base: "<starter>", ...changes } to fit the video: accent, card, ink, border, dark, corners (0..2), outline, font (sans | serif | serifItalic | mono | hand | poppins), displayFont / bodyFont / labelFont / numFont, weight, motion (soft | snappy | bouncy | calm | steps). Use the same vibe on every placement of a video' },
             seconds: { type: 'number', description: 'Clip length the still is taken from (default: the effect\'s)' },
             at: { type: 'number', description: 'Moment 0..1 (default 0.62)' }
         }, ['effect'])
@@ -450,7 +451,7 @@ const TOOLS = [
         inputSchema: S({
             effect: { type: 'string', description: 'Effect id from list_broll' },
             props: { type: 'object', description: 'Field values (see list_broll); omitted fields use the last values used, then the defaults' },
-            vibe: { type: ['string', 'object'], description: 'The look, kept with the placed clip (effects keep their own look without one). A starter id from list_broll `vibes` (clean-glass, bold-pop, editorial, dark-tech, sketch), or { base: "<starter>", ...changes } to fit the video: accent, card, ink, border, dark, corners (0..2), outline, font (sans | serif | serifItalic | mono | hand), displayFont / bodyFont / labelFont / numFont, weight, motion (soft | snappy | bouncy | calm | steps). Use the same vibe on every placement of a video' },
+            vibe: { type: ['string', 'object'], description: 'The look, kept with the placed clip (effects keep their own look without one). A starter id from list_broll `vibes` (clean-glass, bold-pop, editorial, dark-tech, sketch, glow-pop), or { base: "<starter>", ...changes } to fit the video: accent, card, ink, border, dark, corners (0..2), outline, font (sans | serif | serifItalic | mono | hand | poppins), displayFont / bodyFont / labelFont / numFont, weight, motion (soft | snappy | bouncy | calm | steps). Use the same vibe on every placement of a video' },
             subtitle: { type: 'integer', description: 'Subtitle number: the clip covers its range' },
             marks: { type: 'boolean', description: 'Cover the timeline\'s Mark In -> Mark Out range (I / O in Resolve), up to 60 s' },
             startFrame: { type: 'integer', description: 'Timeline frame to start at (default: the subtitle start or the playhead)' },
@@ -473,7 +474,7 @@ const TOOLS = [
             id: { type: 'string', description: 'Record id from place_broll / list_broll { placed: true }' },
             all: { type: 'boolean', description: 'Instead of id: every B-roll on the open timeline (to restyle a whole video with `vibe`, or change one field everywhere)' },
             props: { type: 'object', description: 'Fields to change' },
-            vibe: { type: ['string', 'object'], description: 'The look, replacing the one the clip has; "classic" gives it back the effect\'s own look (effects keep their own look without one). A starter id from list_broll `vibes` (clean-glass, bold-pop, editorial, dark-tech, sketch), or { base: "<starter>", ...changes } to fit the video: accent, card, ink, border, dark, corners (0..2), outline, font (sans | serif | serifItalic | mono | hand), displayFont / bodyFont / labelFont / numFont, weight, motion (soft | snappy | bouncy | calm | steps). Use the same vibe on every placement of a video' },
+            vibe: { type: ['string', 'object'], description: 'The look, replacing the one the clip has; "classic" gives it back the effect\'s own look (effects keep their own look without one). A starter id from list_broll `vibes` (clean-glass, bold-pop, editorial, dark-tech, sketch, glow-pop), or { base: "<starter>", ...changes } to fit the video: accent, card, ink, border, dark, corners (0..2), outline, font (sans | serif | serifItalic | mono | hand | poppins), displayFont / bodyFont / labelFont / numFont, weight, motion (soft | snappy | bouncy | calm | steps). Use the same vibe on every placement of a video' },
             effect: { type: 'string', description: 'Switch to another effect' },
             seconds: { type: 'number', description: 'New length' },
             frames: { type: 'integer', description: 'New length in frames' },
