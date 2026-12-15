@@ -2080,6 +2080,17 @@ TIMING_INPUTS = (("Seg1Start", "segments"), ("AnimFrames", "anim"), ("TypingFram
 START_INPUT = {"anim": "AnimStart", "typing": "TypingStart"}   # the start head, when the preset has it
 
 
+def word_frames(tpl):
+    """Word Timed Typing: the Template's "Word Frames" list (frame from the clip's start where each word appears).
+    When it holds numbers the preset types by it and ignores Typing Frames, so the timing bar shows and edits this
+    list instead. None when the preset has no such input or it is empty."""
+    raw = get_in(tpl, "WordFrames") if tpl is not None else None
+    if not isinstance(raw, str):
+        return None
+    vals = [int(v) for v in re.findall(r"-?\d+", raw)]
+    return vals or None
+
+
 def timing_tool(comp):
     for inp, kind in TIMING_INPUTS:
         for tool in tool_list(comp):
@@ -3603,6 +3614,10 @@ def op_timing_get(a):
     st = get_in(tool, START_INPUT.get(kind))
     out["hasStart"] = st is not None
     out["start"] = num(st, 0)
+    wf = word_frames(tool) if kind == "typing" else None
+    if wf:      # Word Timed Typing: the range is the first to the last word's frame
+        out.update({"hasStart": True, "start": max(0, min(wf)), "value": max(max(wf), max(0, min(wf)) + 1),
+                    "wordFrames": True})
     try:      # a Fit to words curve is driving the timing (the bar's heads only show its span)
         out["fitted"] = word_fit_state(comp) is not None or fit_data(comp.FindTool("Template")) is not None
     except Exception:
@@ -3636,6 +3651,13 @@ def op_timing_set(a):
             tool.SetInput("Seg%dEnd" % n, end)
         else:
             word_fit_clear(comp)      # a hand-set range replaces a "Fit to words" keying
+            wf = word_frames(tool) if kind == "typing" else None
+            if wf:      # Word Timed Typing: stretch / move the word frames into the new range, keeping their spacing
+                s0 = max(0, min(wf))
+                e0 = max(max(wf), s0 + 1)
+                scale = (end - start) / float(e0 - s0)
+                tool.SetInput("WordFrames", ", ".join(str(int(round(start + (v - s0) * scale))) for v in wf))
+                continue
             if get_in(tool, START_INPUT.get(kind)) is not None:
                 tool.SetInput(START_INPUT[kind], start)
             tool.SetInput(inp, end)
@@ -4084,6 +4106,11 @@ def typing_word_times(comp, tpl):
         return {"frames": list(fit["frames"]), "count": n, "fitted": True}
     if n <= 0:
         return {"frames": [], "count": 0}
+    wf = word_frames(tpl)
+    if wf:      # Word Timed Typing: word k shows from its own frame (missing ones stay at the last given frame)
+        wf = sorted(wf)[:n]
+        out = [max(0, v) for v in wf] + [max(0, wf[-1])] * (n - len(wf))
+        return {"frames": out, "count": n, "wordFrames": True}
     ca = comp.GetAttrs() or {}
     rs, re_ = int(num(ca.get("COMPN_RenderStart"), 0)), int(num(ca.get("COMPN_RenderEnd"), 0))
     length = max(1, re_ - rs + 1)
