@@ -782,6 +782,7 @@
   "word-fit.js": [
     "alignRows:function",
     "alignWords:function",
+    "fillWordFrames:function",
     "frameAtKeys:function",
     "planAnimKeys:function",
     "planFromWordSegs:function",

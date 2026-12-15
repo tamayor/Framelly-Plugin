@@ -228,3 +228,23 @@ test('a letter-by-letter word said before a pause is in when it is said, not spr
     const tight = WF.planAnimKeys({ a: 1, delay: 1, text: 'doing But' }, [{ w: 'doing', start: 3.5, end: 7 }, { w: 'But', start: 7.5, end: 9 }], 20);
     assert.strictEqual(tight.keys.filter(k => k[0] < 7.5).length, 1);
 });
+
+test('Word Timed Typing: a word added to the text gets a frame after the last given one', () => {
+    // "0, 10" for three words: the third had no frame and never showed
+    assert.deepStrictEqual(WF.fillWordFrames([0, 10], 3, null, 27), [0, 10, 18]);
+    // the speech has it after the word before: its spoken frame
+    assert.deepStrictEqual(WF.fillWordFrames([0, 10], 3, [0, 6, 14], 27), [0, 10, 14]);
+    // more frames than words: the extra ones go
+    assert.deepStrictEqual(WF.fillWordFrames([0, 6, 11, 16], 3, null, 27), [0, 6, 11]);
+});
+
+test('Word Timed Typing: the word lane shows and edits the Word Frames', () => {
+    const info = { kind: 'typing', target: 'typing', text: 'Singapore actually abolished', wordFrames: [0, 10] };
+    const out = WF.wordSegsFromInfo(info, [], 27);
+    assert.strictEqual(out.filled, true);
+    assert.deepStrictEqual(out.wordFrames, [0, 10, 18]);
+    assert.deepStrictEqual(out.segs.map(x => [x.label, x.s, x.e]), [['Singapore', 0, 10], ['actually', 10, 18], ['abolished', 18, 27]]);
+    const plan = WF.planFromWordSegs(info, [{ s: 0 }, { s: 8 }, { s: 15 }], 27);
+    assert.deepStrictEqual(plan.frames, [0, 8, 15]);
+    assert.strictEqual(plan.target, 'wordframes');
+});

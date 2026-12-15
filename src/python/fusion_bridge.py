@@ -3635,7 +3635,7 @@ def op_timing_get(a):
     st = get_in(tool, START_INPUT.get(kind))
     out["hasStart"] = st is not None
     out["start"] = num(st, 0)
-    wf = word_frames(tool) if kind == "typing" else None
+    wf = word_frames(tool) if kind == "typing" and fit_data(tool) is None else None
     if wf:      # Word Timed Typing: the range is the first to the last word's frame
         out.update({"hasStart": True, "start": max(0, min(wf)), "value": max(max(wf), max(0, min(wf)) + 1),
                     "wordFrames": True})
@@ -3881,6 +3881,9 @@ def op_word_fit_info(a):
             fd = fit_data(tool)
             out.update({"target": "typing", "text": txt, "fitted": fd is not None,
                         "keys": fd.get("keys") if fd else None, "frames": fd.get("frames") if fd else None})
+            wf = word_frames(tool)
+            if wf and fd is None:      # Word Timed Typing: the words appear at these frames (word_frames_set edits them)
+                out["wordFrames"] = wf
         return out
     if kind != "anim":
         return out
@@ -3906,6 +3909,26 @@ def op_word_fit_info(a):
         ks = fit_keys(tool_named(comp, "AnimTime"))
         out.update({"target": "animtime", "terms": terms, "fitted": word_fit_state(comp) is not None, "keys": ks})
     return out
+
+
+def op_word_frames_set(a):
+    """Word Timed Typing: {item, frames: [clip frame per word], wake}. Writes the Template's Word Frames list (the
+    word lane's edits, or a frame for a word added in the Inspector)."""
+    comp = get_comp(a["item"], a.get("comp"))
+    tpl = comp.FindTool("Template")
+    if tpl is None or get_in(tpl, "WordFrames") is None:
+        return {"ok": False, "why": "This clip has no Word Frames"}
+    frames, prev = [], 0
+    for v in a.get("frames") or []:
+        f = max(prev, int(round(num(v, prev))))
+        frames.append(f)
+        prev = f
+    if not frames:
+        return {"ok": False, "why": "No word frames"}
+    tpl.SetInput("WordFrames", ", ".join(str(f) for f in frames))
+    if a.get("wake"):
+        wake_effects(comp)
+    return {"ok": True, "frames": frames}
 
 
 def op_word_fit_set(a):
@@ -6061,7 +6084,7 @@ def op_markers_clear(a):
 
 
 OPS = {"markers_clear": op_markers_clear, "timeline_frames": op_timeline_frames, "cut_words": op_cut_words, "cut_transcribe": op_cut_transcribe, "cut_subtitles": op_cut_subtitles, "glitch_bursts": op_glitch_bursts, "glass_sync": op_glass_sync, "glass_remove": op_glass_remove, "glass_gc": op_glass_gc, "highlight_box": op_highlight_box, "multitext_rows": op_multitext_rows, "row_times": op_row_times, "set_output": op_set_output, "preview_bg": op_preview_bg, "scan": op_scan, "set_boxes": op_set_boxes, "capture": op_capture, "live_frame": op_live_frame, "link_clips": op_link_clips, "refresh": op_refresh, "ping": op_ping, "fonts": op_fonts, "config": op_config, "set_text": op_set_text, "set_audio_volume": op_set_audio_volume,
-       "timing_get": op_timing_get, "timing_set": op_timing_set, "word_fit_info": op_word_fit_info, "word_fit_set": op_word_fit_set, "word_fit_clear": op_word_fit_clear, "tools": op_tools, "copy_inputs": op_copy_inputs, "key_followers": op_key_followers, "seg_watch": op_seg_watch, "seg_sweep": op_seg_sweep, "controls_get": op_controls_get, "controls_set": op_controls_set, "gradient_set": op_gradient_set, "mt_rows_get": op_mt_rows_get, "mt_rows_set": op_mt_rows_set, "probe_render": op_probe_render, "read_style": op_read_style, "fx_get": op_fx_get, "fx_set": op_fx_set, "fx_strength": op_fx_strength, "fx_param": op_fx_param, "track_source": op_track_source, "track_frames": op_track_frames, "fx_bake_track": op_fx_bake_track,
+       "timing_get": op_timing_get, "timing_set": op_timing_set, "word_fit_info": op_word_fit_info, "word_fit_set": op_word_fit_set, "word_frames_set": op_word_frames_set, "word_fit_clear": op_word_fit_clear, "tools": op_tools, "copy_inputs": op_copy_inputs, "key_followers": op_key_followers, "seg_watch": op_seg_watch, "seg_sweep": op_seg_sweep, "controls_get": op_controls_get, "controls_set": op_controls_set, "gradient_set": op_gradient_set, "mt_rows_get": op_mt_rows_get, "mt_rows_set": op_mt_rows_set, "probe_render": op_probe_render, "read_style": op_read_style, "fx_get": op_fx_get, "fx_set": op_fx_set, "fx_strength": op_fx_strength, "fx_param": op_fx_param, "track_source": op_track_source, "track_frames": op_track_frames, "fx_bake_track": op_fx_bake_track,
        "spot_source": op_spot_source, "spot_place": op_spot_place, "spot_set": op_spot_set, "spot_get": op_spot_get, "spot_remove": op_spot_remove}
 
 

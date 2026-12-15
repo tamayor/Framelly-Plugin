@@ -636,6 +636,18 @@ async function clipWordLane(event, itemId) {
         return { ok: true, itemId: String(itemId), target: 'rows', editable: false, segs: [], rows: WF.rowWordFractions(rows, spoken.words) };
     }
     const out = WF.wordSegsFromInfo(info, spoken.words, length);
+    // Word Timed Typing whose text gained or lost words (Inspector): its Word Frames get one frame per word, so a new
+    // word shows (the preset shows only as many words as it has frames)
+    if (out.filled && Array.isArray(out.wordFrames) && !state.applying) {
+        try {
+            const r = await bridgeCall('word_frames_set', { item: String(itemId), frames: out.wordFrames, wake: true }, 6000);
+            if (r && r.ok) {
+                timingCache.delete(String(itemId));
+                candMemo.list = null;
+                refitRowSoundsSoon(String(itemId));      // one keystroke per word
+            }
+        } catch (e) { /* the lane still shows the frames; written on the next read */ }
+    }
     return { ok: true, itemId: String(itemId), target: info.target || null, editable: !!out.editable, segs: out.segs };
 }
 
@@ -650,6 +662,13 @@ async function setClipWordTimings(event, itemId, segs, wake) {
     const info = await bridgeCall('word_fit_info', { item: String(itemId) }, 8000);
     const plan = WF.planFromWordSegs(info, segs, length);
     if (!plan) return { error: 'Could not apply word timings to this clip' };
+    if (plan.target === 'wordframes') {      // Word Timed Typing: the lane's ins are its Word Frames
+        const w = await bridgeCall('word_frames_set', { item: String(itemId), frames: plan.frames, wake: !!wake }, 6000);
+        if (!(w && w.ok)) return { error: (w && w.why) || 'Could not set the word frames' };
+        timingCache.delete(String(itemId));
+        candMemo.list = null;
+        return { ok: true, start: plan.start, end: plan.end, sounds: wake ? refitRowSoundsSoon(String(itemId)) : null };
+    }
     const r = await bridgeCall('word_fit_set', {
         item: String(itemId), target: plan.target, keys: plan.keys, frames: plan.frames,
         start: plan.start, end: plan.end, wake: !!wake

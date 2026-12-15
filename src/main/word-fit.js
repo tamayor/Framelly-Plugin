@@ -19,7 +19,7 @@
 
 module.exports = {
     textWords, alignWords, planAnimKeys, planStepKeys, planTypingKeys, planLinear, planRows, speedRange,
-    frameAtKeys, wordSegsFromInfo, planFromWordSegs, rowWordFractions, readingOrder, alignRows
+    frameAtKeys, wordSegsFromInfo, planFromWordSegs, fillWordFrames, rowWordFractions, readingOrder, alignRows
 };
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '');
@@ -396,6 +396,25 @@ function longestAnimTerm(terms) {
     return terms.slice().sort((x, y) => len(y) - len(x))[0];
 }
 
+// Word Timed Typing: one frame per word (n) from the clip's Word Frames list. Extra frames are dropped; a word with no
+// frame (added to the text in the Inspector) gets the spoken word's frame when the speech has it after the word
+// before, else a frame spread evenly between the last given frame and the clip's end.
+function fillWordFrames(given, n, spokenFrames, length) {
+    const L = Math.max(1, Math.round(Number(length) || 1));
+    const out = (Array.isArray(given) ? given : []).map(v => Math.max(0, Math.min(L - 1, Math.round(Number(v) || 0))))
+        .sort((a, b) => a - b).slice(0, n);
+    const m = out.length;
+    for (let k = m; k < n; k++) {
+        const prev = k ? out[k - 1] : 0;
+        const sp = Array.isArray(spokenFrames) && spokenFrames.length === n ? Math.round(Number(spokenFrames[k])) : NaN;
+        let f;
+        if (Number.isFinite(sp) && sp > prev && sp < L) f = sp;
+        else f = Math.round(prev + Math.max(1, (L - 1 - prev) / (n - k + 1)));
+        out.push(Math.max(prev, Math.min(L - 1, f)));
+    }
+    return out;
+}
+
 // Word-lane segments [{ s, e, label }] for the Animation timing card from either the clip's fitted curve or spoken words.
 function wordSegsFromInfo(info, spoken, length) {
     const L = Math.max(1, Math.round(Number(length) || 1));
@@ -457,6 +476,22 @@ function wordSegsFromInfo(info, spoken, length) {
                 };
             }
         }
+    } else if (target === 'typing' && Array.isArray(info.wordFrames) && info.wordFrames.length) {
+        // Word Timed Typing: each word shows from its Word Frames frame until the next word's (the last: to the end)
+        const tw = textWords(info.text).words;
+        if (tw.length) {
+            const plan = sp.length ? planTypingKeys(info.text, sp, L) : null;
+            const frames = fillWordFrames(info.wordFrames, tw.length, plan && plan.frames, L);
+            return {
+                editable: true,
+                wordFrames: frames,
+                filled: info.wordFrames.length !== tw.length,
+                segs: tw.map((w, k) => {
+                    const s = clampS(frames[k]);
+                    return { s, e: clampE(s, k + 1 < tw.length ? frames[k + 1] : L), label: w.w, fixedEnd: true };
+                })
+            };
+        }
     } else if (target === 'typing') {
         // in = the word starts to type, out = it is fully typed
         const tw = textWords(info.text).words;
@@ -501,6 +536,13 @@ function planFromWordSegs(info, segs, length) {
     const list = Array.isArray(segs) ? segs : [];
     const target = info && info.target;
     if (!target || !list.length) return null;
+
+    if (target === 'typing' && Array.isArray(info.wordFrames) && info.wordFrames.length) {
+        // Word Timed Typing: the ins are the Word Frames (in order; the outs follow the next word)
+        let prev = 0;
+        const frames = list.map(x => (prev = Math.max(prev, clampTo(Math.round(Number(x.s) || 0), L - 1))));
+        return { target: 'wordframes', frames, start: frames[0], end: Math.max(frames[0] + 1, frames[frames.length - 1]) };
+    }
 
     if (target === 'animtime') {
         const term = longestAnimTerm(info.terms);
