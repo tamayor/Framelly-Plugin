@@ -212,7 +212,7 @@ async function clipTiming(event, opts) {
             const length = Math.max(1, c.end - c.start);
             return Object.assign({
                 ok: true, itemId: c.itemId, name: c.name, selected: !!c.selected, kind: info.kind,
-                start: c.start, length, fps: meta.meta.fps, frame, fitted: !!info.fitted,
+                start: c.start, length, fps: meta.meta.fps, frame, fitted: !!info.fitted, textSig: info.textSig || '',
                 playhead: frame >= c.start && frame < c.end ? frame - c.start : null
             }, { ranges: rangesFor(info, length, meta.meta.fps) });
         }

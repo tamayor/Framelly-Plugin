@@ -694,6 +694,15 @@ async function tmTick() {
                 renderTiming();
                 tmRenderWords();
                 if (!r.none && !r.noSlider) tmCheckWords(false);
+                // the clip's text was edited (Inspector): its words change, so the word lane is read again at once
+                if (!r.none && !r.noSlider && r.textSig) {
+                    const seen = tmState.textSeen;
+                    const changed = seen && seen.itemId === r.itemId && seen.sig !== r.textSig;
+                    // a read already under way may hold the old words: keep the old signature so the next tick asks again
+                    const asking = tmState.wordLaneAsking === r.itemId;
+                    if (changed && !asking) tmLoadWordLane(true);
+                    if (!changed || !asking) tmState.textSeen = { itemId: r.itemId, sig: r.textSig };
+                }
                 const sig = r.none ? 'none' : (r.itemId + '|' + r.frame + '|' + JSON.stringify(r.ranges || null));
                 if (sig !== tmPace.sig) { tmPace.sig = sig; tmPace.changedAt = Date.now(); }
                 if (Date.now() - tmPace.changedAt > 3000) delay = 1500;

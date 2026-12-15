@@ -2091,6 +2091,27 @@ def word_frames(tpl):
     return vals or None
 
 
+TEXT_SIG_TOOL_RE = re.compile(r"^(Follower|Pop)\d+$")
+
+
+def clip_text_sig(comp, tool):
+    """A short hash of the text a word-timed clip types or pops: the Template's StyledText and the Text of its
+    FollowerN / PopN tools (the same inputs op_word_fit_info reads; never a follower-driven Text+)."""
+    parts = []
+    txt = get_in(tool, "StyledText")
+    if isinstance(txt, str):
+        parts.append(txt)
+    for t in tool_list(comp):
+        name = str(attrs(t).get("TOOLS_Name") or "")
+        if TEXT_SIG_TOOL_RE.match(name):
+            v = get_in(t, "Text")
+            if isinstance(v, str):
+                parts.append(name + "=" + v)
+    if not parts:
+        return ""
+    return hashlib.md5("\x1f".join(parts).encode("utf-8", "replace")).hexdigest()[:12]
+
+
 def timing_tool(comp):
     for inp, kind in TIMING_INPUTS:
         for tool in tool_list(comp):
@@ -3618,6 +3639,10 @@ def op_timing_get(a):
     if wf:      # Word Timed Typing: the range is the first to the last word's frame
         out.update({"hasStart": True, "start": max(0, min(wf)), "value": max(max(wf), max(0, min(wf)) + 1),
                     "wordFrames": True})
+    try:      # the clip's words: the panel reloads the word lane when they change (a text edit in the Inspector)
+        out["textSig"] = clip_text_sig(comp, tool)
+    except Exception:
+        out["textSig"] = ""
     try:      # a Fit to words curve is driving the timing (the bar's heads only show its span)
         out["fitted"] = word_fit_state(comp) is not None or fit_data(comp.FindTool("Template")) is not None
     except Exception:
