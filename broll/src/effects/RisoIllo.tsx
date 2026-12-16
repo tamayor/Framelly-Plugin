@@ -16,6 +16,9 @@ import { cashierScene } from './RisoCashier';
 import { jeepScene } from './RisoJeep';
 import { parkeScene } from './RisoParke';
 import { karinderyaScene } from './RisoKarinderya';
+import { healthCardScene } from './RisoHealthCard';
+import { timbaScene } from './RisoTimba';
+import { lupaScene } from './RisoLupa';
 
 const INK = '#151515', PAPER = '#efe4cc', MATCHA = '#3f7f45', STRAW = '#c7385a';
 const cl = (x: number) => Math.max(0, Math.min(1, x));
@@ -769,6 +772,12 @@ export const RisoIllo: React.FC<{ items: IlloItem[]; f: number }> = ({ items, f 
             if (br !== undefined) return br;
             const ca = cashierScene(it as KitItem, f, i);   // Ep. 28 the grocery checkout (RisoCashier.tsx)
             if (ca !== undefined) return ca;
+            const hc = healthCardScene(it as KitItem, f, i);   // special: health card vs guarantee letter (RisoHealthCard.tsx)
+            if (hc !== undefined) return hc;
+            const tb = timbaScene(it as KitItem, f, i);   // special: the rain tank + timba (RisoTimba.tsx)
+            if (tb !== undefined) return tb;
+            const lp = lupaScene(it as KitItem, f, i);   // special: the ancestral land + bakod (RisoLupa.tsx)
+            if (lp !== undefined) return lp;
             const jp = jeepScene(it as KitItem, f, i);   // Ep. 24 the modern jeepney (RisoJeep.tsx)
             if (jp !== undefined) return jp;
             const pk = parkeScene(it as KitItem, f, i);   // Ep. 27 the hot street: shade tree vs mall (RisoParke.tsx)

@@ -9,6 +9,7 @@ import { loadFont as loadMono } from '@remotion/google-fonts/JetBrainsMono';
 import { loadFont as loadGaramond } from '@remotion/google-fonts/EBGaramond';
 import { loadFont as loadArimo } from '@remotion/google-fonts/Arimo';
 import { loadFont as loadPoppins } from '@remotion/google-fonts/Poppins';
+import { loadFont as loadDmSerif } from '@remotion/google-fonts/DMSerifDisplay';
 import { vibeCurve, vibeSpring } from './vibe';
 import { measured } from './measured';
 
@@ -24,7 +25,9 @@ export const FONT = {
     garamondItalic: loadGaramond('italic', { weights: ['400', '500', '600'], subsets: ['latin'] }).fontFamily,
     arial: `Arial, ${loadArimo('normal', { weights: ['400', '700'], subsets: ['latin'] }).fontFamily}, sans-serif`,
     // Glow Pop vibe (2026-12-11): the geometric heavy sans of the motion-designer explainer look
-    poppins: loadPoppins('normal', { weights: ['400', '500', '600', '700', '800'], subsets: ['latin'] }).fontFamily
+    poppins: loadPoppins('normal', { weights: ['400', '500', '600', '700', '800'], subsets: ['latin'] }).fontFamily,
+    // Wealth Architects brand display face (2026-12-14), paired with Poppins
+    dmSerif: loadDmSerif('normal', { subsets: ['latin'] }).fontFamily
 };
 
 export type Common = {
