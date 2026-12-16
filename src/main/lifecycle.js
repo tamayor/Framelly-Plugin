@@ -52,6 +52,7 @@ function cleanup() {
         try { if (state.bridge) state.bridge.kill(); } catch (e) { /* ignore */ }
         try { if (state.bridgeRender) state.bridgeRender.kill(); } catch (e) { /* ignore */ }
         try { require('./perf').perfFlush(); } catch (e) { /* ignore */ }
+        if (!state.resolveGoing) stopQuitWatchdog();      // Resolve going: it stays as the safety net for the steps below
         try { WorkflowIntegration.CleanUp(); } catch (e) { /* ignore */ }
         state.resolveObj = null;
         return true;
@@ -130,6 +131,7 @@ function checkResolveAlive(force) {
         if (!err && pid > 1) {
             resolvePid = pid; pgrepMisses = 0;
             state.hasSeenResolve = true;
+            startQuitWatchdog(pid);
             return;
         }
         // macOS pgrep fails now and then (exit 3 "Cannot get process list" while processes start / end, e.g. the
@@ -144,6 +146,33 @@ function checkResolveAlive(force) {
     });
 }
 let resolvePid = 0, pgrepMisses = 0;
+
+// Last resort when Resolve quits: a small shell outside this process that waits for Resolve's PID to end, then gives
+// the panel WATCHDOG_GRACE_S to close by itself and kills it if it is still there. Needed because a WorkflowIntegration
+// call that was running when Resolve quit never returns: the main thread stays blocked ("not responding"), so no timer,
+// callback or quitPlugin() in here can run any more (seen 2026-12-15: the log stopped mid-call, no quit trace).
+// The shell also ends when the panel goes first (closed by hand), and cleanup() kills it.
+const WATCHDOG_GRACE_S = 8;
+let watchdog = null, watchdogFor = 0;
+function startQuitWatchdog(pid) {
+    if (process.platform === 'win32' || !(pid > 1) || watchdogFor === pid) return;
+    stopQuitWatchdog();
+    try {
+        const me = process.pid;
+        const sh = 'while kill -0 ' + pid + ' 2>/dev/null && kill -0 ' + me + ' 2>/dev/null; do sleep 1; done; ' +
+            'kill -0 ' + me + ' 2>/dev/null || exit 0; sleep ' + WATCHDOG_GRACE_S + '; ' +
+            'kill -0 ' + me + ' 2>/dev/null && kill -9 ' + me;
+        watchdog = require('child_process').spawn('/bin/sh', ['-c', sh], { detached: true, stdio: 'ignore' });
+        watchdog.on('error', () => { watchdog = null; watchdogFor = 0; });
+        watchdog.unref();
+        watchdogFor = pid;
+        dlog('quit watchdog on Resolve pid', pid);
+    } catch (e) { watchdog = null; watchdogFor = 0; }
+}
+function stopQuitWatchdog() {
+    try { if (watchdog) watchdog.kill('SIGKILL'); } catch (e) { /* ignore */ }
+    watchdog = null; watchdogFor = 0;
+}
 
 // Every auto-quit says why in the perf log (perf-log.jsonl, flushed on quit), so a panel that "just closes" can be traced.
 function quitTrace(reason, meta, quit = true) {
