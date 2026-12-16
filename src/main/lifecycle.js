@@ -152,7 +152,10 @@ let resolvePid = 0, pgrepMisses = 0;
 // call that was running when Resolve quit never returns: the main thread stays blocked ("not responding"), so no timer,
 // callback or quitPlugin() in here can run any more (seen 2026-12-15: the log stopped mid-call, no quit trace).
 // The shell also ends when the panel goes first (closed by hand), and cleanup() kills it.
-const WATCHDOG_GRACE_S = 8;
+// Grace was 8 s until 2026-12-16: the quit at 20:42 that day showed the panel frozen in a call from 56.5 s, Resolve gone
+// at 57.5 s and the kill at 06.3 s, so the user watched a dead window for 9 s. With Resolve gone, cleanup() makes no
+// Resolve calls and finishes well inside 2 s; the Python helper exits on its own when its stdin closes.
+const WATCHDOG_GRACE_S = 2;
 let watchdog = null, watchdogFor = 0;
 function startQuitWatchdog(pid) {
     if (process.platform === 'win32' || !(pid > 1) || watchdogFor === pid) return;
