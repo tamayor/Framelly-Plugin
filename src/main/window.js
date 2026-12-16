@@ -299,6 +299,10 @@ function createWindow() {
         webPreferences: { preload: PRELOAD_FILE, contextIsolation: true, nodeIntegration: false }
     }));
     state.mainWindow.setMenu(null);
+    // macOS ignores BrowserWindow's icon: the Dock / Cmd-Tab would show Resolve's hidden Electron.app logo.
+    if (process.platform === 'darwin') {
+        try { const { app } = require('electron'); if (app.dock) app.dock.setIcon(ICON_FILE); } catch (e) { /* keep the default icon */ }
+    }
     state.mainWindow.webContents.on('console-message', (event, level, message, line, sourceId) => {
         const msg = (typeof event === 'object' && event.message !== undefined) ? event.message : message;
         const src = (typeof event === 'object' && event.sourceId !== undefined) ? event.sourceId : sourceId;
