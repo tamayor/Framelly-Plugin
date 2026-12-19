@@ -39,6 +39,7 @@ const { layoutFor, passes, presetInfo, resolveTags } = require('./auto-plan');
 const { place: placeTool } = require('./auto-place');
 const { checkToolArgs } = require('./tool-schemas');
 const { sourcesForRules } = require('./media-sources');
+const INSTR = require('./instructions');
 const { currentTimeline, placed, subtitleAt, swapAudioIds, waitFree } = require('./auto-session');
 
 const ENDPOINT_DIR = require('./names').HOME_DIR;      // ~/.framelly
@@ -52,6 +53,9 @@ let token = null;
 // loops below stop between clips and give the lock back instead of working on for nobody.
 const callCtx = new AsyncLocalStorage();
 function callGone() { const c = callCtx.getStore(); return !!(c && c.signal.aborted); }
+
+// The timeline name the panel's last poll saw ('' when none): enough to pick the client instructions that apply.
+function timelineSeen() { return (state.lastPoll && state.lastPoll.ok && state.lastPoll.timeline) || ''; }
 
 // A promise, or null after ms (the timer is cleared when the promise settles first).
 function upTo(p, ms) {
@@ -213,7 +217,15 @@ const TOOLS = {
     // The media under a frame range (for the MCP script's own ffmpeg work): file, track and source mapping per clip.
     async timeline_media(args) { return CUTTOOLS.timelineMedia(args || {}); },
 
-    async get_rules() { return Object.assign({ file: RULES_FILE }, loadRules(), { mediaSources: sourcesForRules() }); },
+    async get_rules() {
+        return Object.assign({ file: RULES_FILE }, loadRules(), { mediaSources: sourcesForRules(), instructions: INSTR.instructionsForRules(timelineSeen()) });
+    },
+
+    // Client instructions (instructions.js): the memory folder Claude reads before editing and adds to as the user
+    // corrects it. Files only: the timeline name comes from the panel's last poll, not from a Resolve call.
+    get_instructions(args) { return INSTR.getInstructions(args, timelineSeen()); },
+    remember(args) { return INSTR.remember(args); },
+    set_instructions(args) { return INSTR.setInstructions(args); },
 
     async set_rules(args) {
         const cur = loadRules();

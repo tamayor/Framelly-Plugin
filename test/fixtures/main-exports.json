@@ -360,6 +360,32 @@
     "glossText:function",
     "glossY:function"
   ],
+  "instructions.js": [
+    "CATEGORIES:object",
+    "GENERAL:string",
+    "INSTRUCTIONS_DIR:string",
+    "LEVELS:object",
+    "addNote:function",
+    "canonSection:function",
+    "cleanLevel:function",
+    "cleanMatch:function",
+    "cleanName:function",
+    "getInstructions:function",
+    "instructionsForRules:function",
+    "instructionsIpc:function",
+    "listInstructions:function",
+    "matchClients:function",
+    "numberBody:function",
+    "outline:function",
+    "parseDoc:function",
+    "readInstructions:function",
+    "remember:function",
+    "ruleId:function",
+    "serializeDoc:function",
+    "setInstructions:function",
+    "setWhen:function",
+    "splitBlocks:function"
+  ],
   "ipc.js": [
     "registerIpcHandlers:function"
   ],

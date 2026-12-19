@@ -42,6 +42,7 @@ function initPromptTab() {
     initPromptInputTips($('tabPrompt'));
     initPromptBuilderDrag();
     initSavedPrompts();
+    initInstructions();
     pb.full = loadJobPrompt();
     mirrorJobPromptToFile(pb.full);
     if (store.get(JOB_PROMPT_MODE_KEY) === 'text') pb.mode = 'text';

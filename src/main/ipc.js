@@ -140,6 +140,8 @@ const SAFE_HANDLERS = {
     // Settings > Online sources: free media sites Claude searches in the browser (media-sources.js)
     'sources:list': mediaSources,
     'sources:open': openMediaSource,
+    // Prompt tab > Instructions memory: the client instructions folder (instructions.js); files only
+    'instructions:call': (event, o) => require('./instructions').instructionsIpc(event, o, (state.lastPoll && state.lastPoll.ok && state.lastPoll.timeline) || ''),
     // Cut tab: rough cut of the source track into a new "(cut)" timeline (auto-cut.js); progress as cut:progress
     'cut:defaults': () => cutDefaults(),
     'cut:prefs': cutSetPrefs,

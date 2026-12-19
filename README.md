@@ -116,8 +116,22 @@ With Claude Code, ask it to animate the timeline. It reads the rules (`get_rules
 subtitles, shows its plan, and places the clips one at a time. The MCP tools are: `status`, `get_rules`, `set_rules`,
 `reset_rules`, `get_layout`, `set_layout`, `list_tags`, `list_presets`, `list_subtitles`, `get_frame`, `get_tracks`,
 `place`, `place_stack`, `measure_text`, `regroup`, `adjust_highlights`, `adjust_rows`, `list_placed`, `inspect_placed`,
-`remove_placed`, `repair_inspector`, `verify_placed`, `perf`, `read_srt` and `chop_srt` (the last two work on `.srt`
-files without Resolve).
+`remove_placed`, `repair_inspector`, `verify_placed`, `perf`, `get_instructions`, `remember`, `set_instructions`,
+`read_srt` and `chop_srt` (the last two work on `.srt` files without Resolve).
+
+### Instructions memory
+
+`<data folder>/instructions` holds what Claude has learned about how you and your clients want videos edited: one
+Markdown file per level, from general to specific (`General.md` for every video, then a kind of video, a client, one
+client's series), each sorted into the same categories (Type & format, Sequence pattern, Cuts, Video, Subtitles,
+Titles & text, Effects, B-roll, Video overlays, Audio overlays, SFX, Music vibe, Soundbites, Process). `get_rules`
+hands Claude the files that fit the open timeline's name (a file's own name, or its `match` words); the more specific
+file wins. Each file also says who it is about (`summary`, topic `keywords`) and can hold variations: the kinds of
+video one client makes (`# Variation: Events` with a `When:` line and its own categories), which add to the file's
+base rules for that kind of video only. Every rule has an id, its category's letter and a number (`F2`; the legend under the file's title lists the letters), so
+a rule can be pointed at: "drop F2", "E1 is now two words". Claude adds a dated rule with `remember` whenever you correct it or say "remember this for ...", replacing
+the rule it changes, and every change keeps the earlier version in `instructions/_history`. Read, add, change and
+remove rules in the Prompt tab under **Instructions memory**, or edit the files by hand.
 
 ## Project structure
 

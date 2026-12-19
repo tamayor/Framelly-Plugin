@@ -2,6 +2,29 @@
 
 Notable changes to Framelly. The plugin's version is in `package.json` and `manifest.xml`.
 
+## Unreleased: instructions memory
+
+### Added
+
+- **Instructions memory** (`src/main/instructions.js`, `<data folder>/instructions`): what Claude has learned about how
+  each client and kind of video is edited, kept as Markdown files that grow with the work. Levels from general to
+  specific (general > type of video > client > series; the more specific file wins) and the same categories in every
+  file (Type & format, Sequence pattern, Cuts, Video, Subtitles, Titles & text, Effects, B-roll, Video overlays, Audio
+  overlays, SFX, Music vibe, Soundbites, Process). `get_rules` returns the files that fit the open timeline's name as
+  `instructions`; new MCP tools `get_instructions`, `remember` (one dated rule, `replaces` an earlier one) and
+  `set_instructions` (rewrite a file). Every change keeps the earlier version in `instructions/_history` (30 per file).
+- Each file carries a **summary** (who the client is, what they talk about), topic **keywords**, and **variations**:
+  the kinds of video one client makes (Creative, Simple, Events ...), each with a `When:` line and its own rules on
+  top of the file's base rules (`remember { variation, when }`). `get_rules` marks the variation whose name is in the
+  timeline name.
+- **Rule ids and a legend**: every rule is numbered inside its category (`F2` = Titles & text, rule 2; variations
+  number their own), the legend under the file's title lists the letters, and `remember { replaces: "F2" }` rewords
+  (keeping the id) or removes exactly that rule. Rules written by hand get their ids on the next read.
+- **Prompt tab > Instructions memory**: rule ids, summary, keywords and variation chips; pick a file (grouped by level, ● = read for the open timeline), filter by
+  category, add, change and remove rules, set the level and the timeline words a file is for, edit as text, show in
+  folder, delete.
+- The `/framelly-prompt` and `/framelly-prompt-auto` commands follow the memory and add to it.
+
 ## Unreleased: measured motion, librosa beats, Cinetic moves
 
 ### Added

@@ -29,7 +29,7 @@ Feature folders (one concern per file; add to the file that owns the concern, or
 - `library/effects/` state · glitch · transform · list (cards) · track · spotlight
 - `library/broll/` state · form · preview · place · auto · placed · tab
 - `library/presets/` menu · tags-section · reorder · view · list (cards) · variants
-- `library/prompt/` parser · migrations (pure) · default · catalog · editors · builder · view · saved · tab
+- `library/prompt/` parser · migrations (pure) · default · catalog · editors · builder · view · saved · instructions (Instructions memory) · tab
 - Pure parts next to their component: `components/text-boxes/split.js`, `components/sound-layers/geometry.js`,
   `timeline/clip-controls/row-links.js`, `timeline/anim-timing/math.js`
 - Start-up: `app/init.js` only calls each feature's `init*()` in order (`initUseTab`, `initCreateEditor`, `initCreateDraft`,
@@ -90,6 +90,7 @@ Rules for panel code:
 | A preset's text and values worked out from it | `presetText(file)` / `derived(file, name, make)` (`fusion-setting.js`, on the shared `presets` cache) | re-reading or re-regexing the preset |
 | `library.json` | `loadLib()` (a structuredClone per caller) / `saveLib(lib)` (`library.js`) | reading the file yourself |
 | `edit-rules.json` | `loadRules()` / `saveRules(r)` (`edit-rules.js`) | reading the file yourself |
+| What a client or a kind of video wants (rules that grow over edits) | `instructions.js`: `remember`, `setInstructions`, `getInstructions`, `instructionsForRules(timeline)`; levels in `LEVELS`, sections in `CATEGORIES` | another notes file, or more text in `rules.notes` |
 | Timing a slow path | `PERF.span(name)` / `timed` / `record` (`perf.js`); module counters with `PERF.addSummarySource(name, fn)` | `console.time` |
 | Timeline reads in one operation | the operation's `takeSnapshot` / `findItemsByIds` (`timeline-snapshot.js`, `resolve.js`) | another `GetItemListInTrack` walk |
 | Fusion work | `bridgeCall(op, args, { lane })` (`fusion-bridge.js`) | a new Python process |

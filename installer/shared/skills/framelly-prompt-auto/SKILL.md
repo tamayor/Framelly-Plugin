@@ -27,6 +27,8 @@ Arguments: `$ARGUMENTS`
 
 ## 2. Set up
 
+Client instructions memory: `get_rules` returns `instructions` (the files in the library's `instructions` folder that fit this timeline, general first; the more specific file wins). Follow them when picking subtitles, presets, sizes, colours, sounds and B-roll; where they and the prompt disagree, they win, and what the user says in this chat beats both. If the client is not in `instructions.active`, call `get_instructions` with the client's name. Whenever the user corrects the result or states a preference that should carry over, call `remember` at once (client, section = the category, one short rule with its values; `replaces` when it changes an earlier rule). Rules have ids (F2 = category letter + number): say which ids you followed, and when the user takes a rule back, reword or remove that id. Before you finish, go over this session (what was said, what you had to redo) and save every lesson that holds for this client's next video, then list the ids you added, changed or removed.
+
 Follow the framelly MCP workflow: `get_rules` first, `status` / `get_layout` (layout must apply to this timeline), `set_rules` from SETTINGS (HIGHLIGHT_BOX → `highlight` {auto, width, height, x, y}: `auto` = balanced padding around the highlight box / pill, the rest are the panel's slider values) then `get_rules` to confirm, `list_presets` (only these presets may ever be used, and only the ones the prompt's PRESETS section names), `list_subtitles` with color "any".
 
 ## 2b. Trim the active subtitles (SUBTITLE TRIMMING)

@@ -161,6 +161,8 @@ contextBridge.exposeInMainWorld('sa', {
     // Settings > Online sources (src/main/media-sources.js)
     mediaSources: (o) => ipcRenderer.invoke('sources:list', o || {}),
     openMediaSource: (o) => ipcRenderer.invoke('sources:open', o || {}),
+    // Prompt tab > Instructions memory (src/main/instructions.js)
+    instructions: (o) => ipcRenderer.invoke('instructions:call', o || {}),
     onCollageProgress: (cb) => ipcRenderer.on('collage:progress', (e, d) => { try { cb(d); } catch (err) { /* ignore */ } }),
 
     // Cut tab

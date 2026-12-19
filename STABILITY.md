@@ -78,6 +78,7 @@ Each STABLE and FRAGILE source file also carries a one-line `STABILITY:` header 
 | --- | --- |
 | `src/main/auto-place.js` | MCP place service. Resolve-facing: change with care. |
 | `src/main/word-fit.js`, `tool-schemas.js`, `edit-rules.js`, `glossary.js` | MCP / rules work in progress; tested. |
+| `src/main/instructions.js` | Instructions memory (`<data>/instructions`): files only, no Resolve calls; tested. |
 | `src/main/broll.js`, `broll-footage.js`, `broll-suggest.js`, `broll-vibe.js`, `broll-words.js` | B-roll is still growing. |
 | `src/main/collage.js`, `collage-plan.js` | Collage. |
 | `src/main/auto-cut.js`, `cut-tools.js`, `match-cut.js`, `media-analysis.js` | Cut tab and measuring (auto-cut / match-cut call AppendToTimeline: care). |

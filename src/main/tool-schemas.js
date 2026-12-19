@@ -38,7 +38,7 @@ const TOOLS = [
             lead: { type: 'integer', minimum: 0 }
         }, ['itemId'])
     },
-    { name: 'get_rules', description: 'The editing rules every placement follows (allowed emoji tags, forced font and text colour, MultiText emphasis font/colour, video layer policy, safe area, MultiText emphasis, sound, free-text notes), plus mediaSources: the free media sites (Settings > Online sources) to search in the browser when footage, pictures or sound effects are missing.', inputSchema: S() },
+    { name: 'get_rules', description: 'The editing rules every placement follows (allowed emoji tags, forced font and text colour, MultiText emphasis font/colour, video layer policy, safe area, MultiText emphasis, sound, free-text notes), plus instructions: the client instructions memory (what this client wants, learned over earlier edits; follow instructions.active and keep it growing with remember), and mediaSources: the free media sites (Settings > Online sources) to search in the browser when footage, pictures or sound effects are missing.', inputSchema: S() },
     {
         name: 'set_rules',
         description: 'Change the editing rules (saved to edit-rules.json in the user\'s library folder; only the given fields change). Use when the user says e.g. "only use 🔥 and 💰 presets", "use only Poppins ExtraBold", "make the text white", "emphasis in Larken Black yellow", "keep text on V4", "never cover faces".',
@@ -131,6 +131,42 @@ const TOOLS = [
         })
     },
     { name: 'reset_rules', description: 'Reset the editing rules to the defaults.', inputSchema: S() },
+    {
+        name: 'get_instructions',
+        description: 'Client instructions: the memory folder (<library>/instructions) with what the user and their clients want, learned over earlier edits. One Markdown file per level, general to specific: general (every video) > type (a kind of video) > client > series (one client\'s format); a more specific file beats a more general one. A file also has a summary (who the client is, what they talk about), keywords (their topics) and variations: the kinds of video one client makes (Creative, Simple, Events ...), each with its own rules on top of the file\'s base rules; use only the variation this video is. Each file is sorted into categories (Type & format, Sequence pattern, Cuts, Video, Subtitles, Titles & text, Effects, B-roll, Video overlays, Audio overlays, SFX, Music vibe, Soundbites, Process). get_rules already returns the files that fit the open timeline as instructions.active; call this with client for one file\'s full text, or with context (project, folder or client name) when the timeline name does not name the client. Follow them before the job prompt and the rules\' notes; what the user says now beats them.',
+        inputSchema: S({
+            client: { type: 'string', description: 'The file to read, e.g. "Maya"' },
+            context: { type: 'string', description: 'Project / folder / client words to match files against (added to the timeline name)' }
+        })
+    },
+    {
+        name: 'remember',
+        description: 'Add one rule to a client\'s instructions so the next edit for them starts from it. Call it without being asked whenever the user corrects your work, states a preference, passes on client feedback or approves a look that should carry over ("remember this for Maya", "he wants the first point sent first", "too big, make titles 104 px"). One short rule or pattern per call with its values (font, hex, size, frames, dB, track). section = its category: Type & format, Sequence pattern, Cuts, Video, Subtitles, Titles & text, Effects, B-roll, Video overlays, Audio overlays, SFX, Music vibe, Soundbites or Process. Save it at the most general level it is true for: the user\'s habit on every video -> client "General"; a kind of video -> that type\'s file with level "type"; one client\'s taste -> the client; one of their formats -> level "series". When it changes an earlier rule pass replaces (a few words of the old rule) so the old one goes; replaces with an empty note only removes. Not for facts about one video. Every rule gets an id, its category letter + number (the answer\'s id, e.g. F2; the legend under each file\'s title lists the letters): quote ids to the user, and when they or the client take a rule back ("drop F2") reword or remove exactly that rule so nothing stale or contradicting stays. Before finishing any chat or job for a client, save what was learned in it. The file is made on the first rule; every change keeps the earlier version in instructions/_history.',
+        inputSchema: S({
+            client: { type: 'string', description: 'Client or kind of video: "Maya", "Event highlights", or "General" for every video' },
+            note: { type: 'string', description: 'The rule, one or two sentences. The date is added.' },
+            section: { type: 'string', description: 'The category it goes under (made when missing, in the fixed order). Default: Notes, or the place of the rule it replaces' },
+            level: { type: 'string', enum: ['general', 'type', 'client', 'series'], description: 'The file\'s level, when making it or changing it. A new file is a client\'s unless this says otherwise' },
+            replaces: { type: 'string', description: 'The earlier rule this one changes: its id ("F2"; with variation for a variation\'s rule) or a few of its words. That rule is taken out; reworded in its category it keeps its id. With an empty note the rule is only removed' },
+            match: { type: 'array', items: { type: 'string' }, description: 'Words in timeline names that mean this file applies, besides its own name (e.g. ["mayatalks", "acme"])' },
+            variation: { type: 'string', description: 'The kind of video of this client the rule is for ("Creative", "Simple", "Events"); made when missing. Omit for a rule that holds for all of the client\'s videos' },
+            when: { type: 'string', description: 'With variation: what tells this kind of video apart (footage, length, purpose, words in its timeline names)' },
+            summary: { type: 'string', description: 'Who the client is and what they talk about, in one or two sentences (replaces the file\'s summary)' },
+            keywords: { type: 'array', items: { type: 'string' }, description: 'The client\'s topics, added to the file\'s keywords (e.g. ["finance", "investing", "CPF"])' }
+        }, ['client'])
+    },
+    {
+        name: 'set_instructions',
+        description: 'Rewrite a client\'s whole instructions file (Markdown: "# Client", "## Category" headings in the fixed order, "- F2. rule (date)" lines whose ids you keep as they are, new rules without an id get one, the legend is written for you; then a "# Variation: Name" block per kind of video with a "When: ..." line and its own "## Category" headings). For a first write-up of many rules, or tidying a file that grew: merge rules that say the same, drop what no longer holds, keep every rule that still does. Read it with get_instructions { client } first. The earlier version stays in instructions/_history. For one new or changed rule use remember.',
+        inputSchema: S({
+            client: { type: 'string' },
+            text: { type: 'string', description: 'The new text (omit to change only match)' },
+            match: { type: 'array', items: { type: 'string' }, description: 'Replaces the file\'s match words' },
+            summary: { type: 'string', description: 'Who the client is and what they talk about' },
+            keywords: { type: 'array', items: { type: 'string' }, description: 'Replaces the file\'s topic keywords' },
+            level: { type: 'string', enum: ['general', 'type', 'client', 'series'] }
+        }, ['client'])
+    },
     { name: 'list_tags', description: 'The preset tags with their emoji, name and how many presets have each.', inputSchema: S() },
     {
         name: 'list_presets',

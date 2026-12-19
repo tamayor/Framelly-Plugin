@@ -110,6 +110,7 @@
     <script src="./js/library/prompt/view.js" defer></script>
     <script src="./js/library/prompt/saved.js" defer></script>
     <script src="./js/library/prompt/tab.js" defer></script>
+    <script src="./js/library/prompt/instructions.js" defer></script>
     <script src="./js/library/cut-plan.js" defer></script>
     <script src="./js/library/cut-wave.js" defer></script>
     <script src="./js/library/cut-tab.js" defer></script>
@@ -1440,6 +1441,62 @@
                     </div>
                     <div id="promptStatus" class="status"></div>
                     <div class="inset-caption pr-help">Set each key in SETTINGS, add keys with + Add key or from the MCP list, then copy the whole prompt into Claude. “+ if” adds a condition to a key; “note” adds a special note under it.</div>
+                </section>
+                <!-- Instructions memory (js/library/prompt/instructions.js): what Claude has learned per client and kind of video -->
+                <section class="cr" id="instrSection">
+                    <div class="inset-title">Instructions memory <span class="cr-sub">what Claude learns as you correct it, general to specific</span></div>
+                    <div class="in-row">
+                        <select id="instrSel" aria-label="Instruction files" title="General applies to every video, then the kind of video, the client and their series. The more specific file wins."></select>
+                        <button type="button" id="instrNew" class="ghost in-btn" title="Start a file for a client or a kind of video" aria-expanded="false" aria-controls="instrNewRow">New</button>
+                        <button type="button" id="instrMore" class="more-btn" title="More: edit as text, show in folder, delete" aria-label="More instruction actions">⋯</button>
+                    </div>
+                    <div id="instrMoreItems" class="hidden">
+                        <button id="instrTextBtn" title="Edit the whole file as text">Edit as text</button>
+                        <button id="instrOpen" title="Show the file in its folder">Show in folder</button>
+                        <button id="instrVarRemove" class="danger hidden" title="Remove the selected variation and its rules (a copy stays in instructions/_history)">Remove variation</button>
+                        <button id="instrDelete" class="danger" title="Delete this file (a copy stays in instructions/_history)">Delete file</button>
+                    </div>
+                    <div id="instrNewRow" class="in-row hidden">
+                        <input id="instrNewName" type="text" placeholder="Client or kind of video" spellcheck="false">
+                        <select id="instrNewLevel" aria-label="Level of the new file"></select>
+                        <button type="button" id="instrNewSave" class="in-btn in-go">Create</button>
+                    </div>
+                    <div class="in-row">
+                        <select id="instrLevel" aria-label="Level" title="How general this file is. General: every video. Type: a kind of video. Client. Series: one client's format."></select>
+                        <input id="instrMatch" type="text" spellcheck="false" placeholder="Words in timeline names that mean this file, e.g. mayatalks, acme" title="The file applies when the timeline name has its own name or one of these words">
+                    </div>
+                    <textarea id="instrSummary" class="in-summary" rows="2" spellcheck="false" placeholder="Summary: who this client is and what they talk about" title="Who the client is and what they talk about. Claude reads it to pick words, B-roll and sounds that fit the subject."></textarea>
+                    <div class="in-row">
+                        <input id="instrKeywords" type="text" spellcheck="false" placeholder="Keywords: their topics, e.g. finance, investing, CPF" title="The client's topics, comma separated">
+                    </div>
+                    <div id="instrActive" class="inset-caption"></div>
+                    <div class="inset-title in-sub">Variations <span class="cr-sub">kinds of video this client makes; each adds its own rules to the ones for all videos</span></div>
+                    <div id="instrVars" class="in-cats in-vars" role="tablist" aria-label="Variations"></div>
+                    <div id="instrVarNewRow" class="in-row hidden">
+                        <input id="instrVarNewName" type="text" placeholder="Variation, e.g. Creative, Simple, Events" spellcheck="false">
+                        <button type="button" id="instrVarNewSave" class="in-btn in-go">Add variation</button>
+                    </div>
+                    <div id="instrWhenRow" class="in-row hidden">
+                        <input id="instrWhen" type="text" spellcheck="false" placeholder="When: what tells this kind of video apart (footage, length, purpose)" title="Claude uses this to tell which variation a video is. A variation whose name is in the timeline name is picked by itself.">
+                    </div>
+                    <div class="inset-title in-sub">Categories <span class="cr-sub">every rule has an id: the category's letter and a number (F2), to point at it</span></div>
+                    <div id="instrCats" class="in-cats" role="tablist" aria-label="Categories"></div>
+                    <div id="instrRules" class="inset-group in-rules"></div>
+                    <div class="in-row">
+                        <select id="instrAddCat" aria-label="Category of the new rule"></select>
+                        <input id="instrAddText" type="text" placeholder="Add a rule or pattern…">
+                        <button type="button" id="instrAdd" class="in-btn in-go">Add</button>
+                    </div>
+                    <div id="instrCatHint" class="inset-caption"></div>
+                    <div id="instrTextWrap" class="hidden">
+                        <textarea id="instrTextArea" spellcheck="false" wrap="soft" aria-label="The file as text"></textarea>
+                        <div class="in-row">
+                            <span class="grow"></span>
+                            <button type="button" id="instrTextCancel" class="ghost in-btn">Cancel</button>
+                            <button type="button" id="instrTextSave" class="in-btn in-go">Save text</button>
+                        </div>
+                    </div>
+                    <div id="instrStatus" class="status"></div>
                 </section>
             </div>
         </div>
