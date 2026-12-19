@@ -35,7 +35,8 @@
     "cutListen:function",
     "cutSetPrefs:function",
     "cutStatus:function",
-    "cutWordsFromTc:function"
+    "cutWordsFromTc:function",
+    "linkPieces:function"
   ],
   "auto-place.js": [
     "place:function"

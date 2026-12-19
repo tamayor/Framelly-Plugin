@@ -2,6 +2,16 @@
 
 Notable changes to Framelly. The plugin's version is in `package.json` and `manifest.xml`.
 
+## Unreleased: Cut tab links picture and sound
+
+### Fixed
+
+- **Cut tab / `auto_cut` Build**: every piece of the new "(cut)" timeline has its picture and its own sound linked, as
+  when a clip is dragged in by hand. `AppendToTimeline` usually links them but not always (all 27 pieces of one cut
+  came out unlinked), so after placing, each V1 piece is linked to the sound clips under it that start and end with it,
+  on any audio track (`linkPieces` in `src/main/auto-cut.js`, keeps an existing link group). Pieces already linked are
+  left alone; a piece that cannot be linked is named in the build's notes.
+
 ## Unreleased: Chat tab
 
 ### Added
