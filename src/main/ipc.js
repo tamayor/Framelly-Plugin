@@ -218,6 +218,8 @@ const SAFE_HANDLERS = {
     'highlight:adjust': async (e, args) => {
         try { return { ok: true, result: await adjustHighlights(args || {}) }; } catch (err) { return { ok: false, error: String(err && err.message || err) }; }
     },
+    // Chat tab: messages to Claude through the Claude Code CLI (chat.js); answers come back on 'chat:event'
+    'chat:call': (event, o) => require('./chat').chatIpc(event, o || {}),
     // The Prompt tab text, mirrored to a file so Claude Code (/framelly-prompt) can read it.
     'prompt:saveFile': (e, text) => {
         if (typeof text !== 'string' || !text.trim()) return false;

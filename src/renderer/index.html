@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="./css/create-tab.css">
     <link rel="stylesheet" href="./css/create-tabs.css">
     <link rel="stylesheet" href="./css/prompt-tab.css">
+    <link rel="stylesheet" href="./css/chat-tab.css">
     <link rel="stylesheet" href="./css/cut-tab.css">
     <link rel="stylesheet" href="./css/broll-tab.css">
     <link rel="stylesheet" href="./css/cut-tools.css">
@@ -109,8 +110,10 @@
     <script src="./js/library/prompt/builder.js" defer></script>
     <script src="./js/library/prompt/view.js" defer></script>
     <script src="./js/library/prompt/saved.js" defer></script>
-    <script src="./js/library/prompt/tab.js" defer></script>
     <script src="./js/library/prompt/instructions.js" defer></script>
+    <script src="./js/library/prompt/tab.js" defer></script>
+    <script src="./js/library/chat/format.js" defer></script>
+    <script src="./js/library/chat/tab.js" defer></script>
     <script src="./js/library/cut-plan.js" defer></script>
     <script src="./js/library/cut-wave.js" defer></script>
     <script src="./js/library/cut-tab.js" defer></script>
@@ -189,6 +192,7 @@
         <button id="tabBtnCut" class="tab" aria-label="Cut" title="Cut: rough-cut the recording into a new timeline (pauses, retakes, stutters)"><span class="tab-ico"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><path d="M5.4 10.6 12 2.5M10.6 10.6 4 2.5"/></svg></span><span class="tab-txt">Cut</span></button>
         <button id="tabBtnBroll" class="tab" aria-label="Broll" title="Broll: motion-graphic overlays (Remotion) rendered for this timeline and placed over the footage"><span class="tab-ico"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6.5 6v4l3.5-2z"/></svg></span><span class="tab-txt">Broll</span></button>
         <button id="tabBtnPrompt" class="tab" aria-label="Prompt" title="Prompt: the job prompt for Claude"><span class="tab-ico"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/><path d="M5.5 6.2h5M5.5 8h3"/></svg></span><span class="tab-txt">Prompt</span></button>
+        <button id="tabBtnChat" class="tab" aria-label="Chat" title="Chat: ask Claude to work on the open timeline"><span class="tab-ico"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2c3.3 0 6 2.2 6 5s-2.7 5-6 5c-.7 0-1.4-.1-2-.3L3 13.5l.7-2.6C2.6 10 2 8.700 2 7.200c0-2.800 2.700-5 6-5z"/></svg></span><span class="tab-txt">Chat</span></button>
     </nav>
 
     <!-- ============================ SETTINGS sheet (header gear): Style | Placement | App | Online sources (js/ui/settings-sheet.js) ============================ -->
@@ -1498,6 +1502,56 @@
                     </div>
                     <div id="instrStatus" class="status"></div>
                 </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================ CHAT: talk to Claude (Claude Code CLI + the framelly and DaVinci Resolve tools); js/library/chat ============================ -->
+    <div id="tabChat">
+        <aside id="chatSide" class="chat-side" aria-label="Chats">
+            <div class="chat-side-head">
+                <button id="chatSideNew" class="chat-side-new" type="button" title="Start a new conversation"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span>New chat</span></button>
+                <button id="chatSideClose" class="ghost chat-icon-btn" type="button" title="Hide chats" aria-label="Hide chats"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/></svg></button>
+            </div>
+            <input id="chatSearch" class="chat-search" type="text" placeholder="Search chats" aria-label="Search chats" spellcheck="false">
+            <div id="chatHist" class="chat-hist" role="list"></div>
+        </aside>
+        <div id="chatShade" class="chat-shade"></div>
+        <div class="chat-main">
+            <div class="chat-head">
+                <button id="chatSideBtn" class="ghost chat-icon-btn" type="button" title="Chats" aria-label="Show chats" aria-controls="chatSide"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/></svg></button>
+                <div class="chat-head-mid">
+                    <button id="chatTitle" class="chat-title" type="button" title="Rename or delete this chat">New chat</button>
+                    <div id="chatStatus" class="status"></div>
+                </div>
+                <button id="chatNew" class="ghost chat-icon-btn" type="button" title="New chat" aria-label="New chat"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H4.500A1.500 1.500 0 0 0 3 4.500v7A1.500 1.500 0 0 0 4.500 13h7a1.500 1.500 0 0 0 1.500-1.500V9"/><path d="M11.500 2.500l2 2L8 10H6V8z"/></svg></button>
+            </div>
+            <div id="chatScroll" class="chat-scroll">
+                <div class="chat-col">
+                    <div id="chatEmpty" class="chat-empty hidden">
+                        <div class="chat-empty-title">Ask Claude</div>
+                        <div class="chat-empty-text">Claude sees the open timeline through Framelly and DaVinci Resolve, and can edit it for you.</div>
+                        <div id="chatSuggest" class="chat-suggest"></div>
+                    </div>
+                    <div id="chatNoCli" class="chat-empty hidden">
+                        <div class="chat-empty-title">Claude Code is not installed</div>
+                        <div class="chat-empty-text">Chat uses the Claude Code app on this computer. Install it from claude.com/claude-code, run <code class="chat-code">claude</code> once in Terminal to sign in, then try again.</div>
+                        <button id="chatRetry" type="button">Try again</button>
+                    </div>
+                    <div id="chatList" class="chat-list-msgs" role="log" aria-live="polite"></div>
+                </div>
+            </div>
+            <div class="chat-composer">
+                <div class="chat-col">
+                    <div class="chat-box">
+                        <textarea id="chatInput" rows="1" placeholder="Message Claude…" aria-label="Message Claude" spellcheck="true"></textarea>
+                        <div class="chat-box-row">
+                            <button id="chatModel" class="chat-model" type="button" aria-haspopup="menu" title="Model for this chat"><span id="chatModelName">Default</span><svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+                            <button id="chatSend" class="primary chat-go" type="button" title="Send (Enter). Shift+Enter: new line" aria-label="Send" disabled><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M3.500 7.500 8 3l4.500 4.500"/></svg></button>
+                            <button id="chatStop" class="chat-go chat-stop hidden" type="button" title="Stop Claude" aria-label="Stop"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor"/></svg></button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

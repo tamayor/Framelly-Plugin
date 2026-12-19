@@ -159,6 +159,29 @@
     "invalidateCache:function",
     "memoCache:function"
   ],
+  "chat-events.js": [
+    "MAX_IMAGE_CHARS:function",
+    "askDetail:function",
+    "buildArgs:function",
+    "cliCandidates:function",
+    "createStreamReader:function",
+    "permissionReply:function",
+    "toolDetail:function",
+    "toolLabel:function",
+    "userLine:function"
+  ],
+  "chat-history.js": [
+    "chatTitle:function",
+    "createChatStore:function",
+    "newChatId:function"
+  ],
+  "chat.js": [
+    "CHAT_MIN_H:number",
+    "CHAT_MIN_W:number",
+    "chatIpc:function",
+    "chatStop:function",
+    "findCli:function"
+  ],
   "clip-colors-db.js": [
     "subtitleColorsFromDb:function"
   ],

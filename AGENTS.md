@@ -30,6 +30,7 @@ Feature folders (one concern per file; add to the file that owns the concern, or
 - `library/broll/` state · form · preview · place · auto · placed · tab
 - `library/presets/` menu · tags-section · reorder · view · list (cards) · variants
 - `library/prompt/` parser · migrations (pure) · default · catalog · editors · builder · view · saved · instructions (Instructions memory) · tab
+- `library/chat/` format (pure: Markdown to blocks) · tab (Chat tab: messages, composer; the CLI runs in `src/main/chat.js`)
 - Pure parts next to their component: `components/text-boxes/split.js`, `components/sound-layers/geometry.js`,
   `timeline/clip-controls/row-links.js`, `timeline/anim-timing/math.js`
 - Start-up: `app/init.js` only calls each feature's `init*()` in order (`initUseTab`, `initCreateEditor`, `initCreateDraft`,

@@ -78,6 +78,7 @@ Each STABLE and FRAGILE source file also carries a one-line `STABILITY:` header 
 | --- | --- |
 | `src/main/auto-place.js` | MCP place service. Resolve-facing: change with care. |
 | `src/main/word-fit.js`, `tool-schemas.js`, `edit-rules.js`, `glossary.js` | MCP / rules work in progress; tested. |
+| `src/main/chat.js`, `chat-events.js`, `chat-history.js` | Chat tab: runs the Claude Code CLI per message (with the conversation's model) and reads its stream; keeps every conversation (`_app/chat/<id>.json` + `index.json`). One Resolve call of its own (the project's name, to pick the conversation); `chat-events.js` is pure and `chat-history.js` works on a folder it is given, both tested. |
 | `src/main/instructions.js` | Instructions memory (`<data>/instructions`): files only, no Resolve calls; tested. |
 | `src/main/broll.js`, `broll-footage.js`, `broll-suggest.js`, `broll-vibe.js`, `broll-words.js` | B-roll is still growing. |
 | `src/main/collage.js`, `collage-plan.js` | Collage. |

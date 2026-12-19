@@ -59,12 +59,14 @@ function initWindowEvents() {
     });
 }
 
-// The main tab bar (Use, Effects, Cut, Broll, Prompt) and the tabs that wire themselves.
+// The main tab bar (Use, Effects, Cut, Broll, Prompt, Chat) and the tabs that wire themselves.
 function initMainTabs() {
     $('tabBtnApply').addEventListener('click', () => setTab('apply'));
     $('tabBtnEffects').addEventListener('click', () => { setTab('effects'); if (typeof fxRefresh === 'function') fxRefresh(); });
     $('tabBtnPrompt').addEventListener('click', () => setTab('prompt'));
     initPromptTab();
+    $('tabBtnChat').addEventListener('click', () => setTab('chat'));
+    initChatTab();           // library/chat/tab.js
     $('tabBtnCut').addEventListener('click', () => { setTab('cut'); cutTabShown(); cutToolsShown(); });
     initCutTab();
     initCutTools();

@@ -2,6 +2,29 @@
 
 Notable changes to Framelly. The plugin's version is in `package.json` and `manifest.xml`.
 
+## Unreleased: Chat tab
+
+### Added
+
+- **Chat tab** (`src/main/chat.js`, `chat-events.js`, `src/renderer/js/library/chat/`, `css/chat-tab.css`): talk to
+  Claude from the panel. Each message runs the Claude Code CLI on this computer (`claude -p --output-format
+  stream-json`, the user's own sign-in, MCP servers, memory and skills; the conversation continues by session id), with
+  the `framelly` and `DaVinci Resolve` tools allowed. The answer streams into the tab with one line per tool, stills
+  from `get_frame` / `get_image` inline, a Stop button and New chat. A tool that needs approval (shell commands that change something, file
+  edits, Claude in Chrome) shows an Allow / Always in this chat / Deny card: the CLI runs with
+  `--permission-prompt-tool stdio` and the answer goes back on its stdin. Web links open in the default browser. The tab fills the window and follows its size (centred column when wide, icon-only
+  Chat tab button when narrow); while it is shown the window's smallest size is 420 x 560.
+- **Chat history** (`src/main/chat-history.js`): every conversation is kept (`<data folder>/_app/chat/<id>.json`, listed
+  in `index.json`) and shown in a sidebar like Claude's: newest first, grouped Today / Yesterday / Previous 7 days /
+  Previous 30 days / month, with the project under each title, search, and Rename / Delete in each chat's ⋯ menu (or
+  from the title). The sidebar is docked on a wide window and slides over the chat on a narrow one. Opening the tab on
+  another Resolve project shows that project's newest chat; New chat no longer stops or forgets anything. The earlier
+  per-project files are taken over on first start. One message is answered at a time; while it runs the user can read
+  other chats, and the sidebar and tab button show which chat is working or waiting for an OK.
+- **Model picker** in the composer: Default (the user's Claude Code setting), Fable, Opus, Sonnet or Haiku, passed as
+  `--model` and kept per chat (new chats start with the last one picked). The menu shows the version each alias last
+  ran as (from the CLI's init line, e.g. Opus 4.8), and the status row says which model answered.
+
 ## Unreleased: instructions memory
 
 ### Added

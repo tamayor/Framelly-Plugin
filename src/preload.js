@@ -207,6 +207,9 @@ contextBridge.exposeInMainWorld('sa', {
     dlog: (...parts) => ipcRenderer.invoke('dbg:log', ...parts),
     fitWidth: (width, mode) => ipcRenderer.invoke('win:fitWidth', width, mode),
     saveJobPromptFile: (text) => ipcRenderer.invoke('prompt:saveFile', text),
+    // Chat tab (src/main/chat.js)
+    chat: (o) => ipcRenderer.invoke('chat:call', o || {}),
+    onChatEvent: (cb) => ipcRenderer.on('chat:event', (e, d) => { try { cb(d); } catch (err) { /* ignore */ } }),
     // Prompt tab HIGHLIGHT_BOX "Apply to placed": { highlight: { auto, width, height, x, y }, save } (automation.adjust_highlights)
     adjustHighlights: (args) => ipcRenderer.invoke('highlight:adjust', args || {}),
     takePromptInbox: () => ipcRenderer.invoke('prompt:takeInbox'),

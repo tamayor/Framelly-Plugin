@@ -10,7 +10,7 @@
 // takes the panel's pieces (opts.live). cutListen decodes short ranges for the panel's "listen to this join".
 // Pause rules adapted from ghost-editor (MIT, kurbaitaev): see the header of src/python/auto_cut.py.
 
-module.exports = { cutDefaults, cutSetPrefs, cutAnalyze, cutBuild, cutStatus, cutCancel, cutEngine, cutInstall, cutWordsFromTc, cutListen, cutBuildWithout };
+module.exports = { cutDefaults, cutSetPrefs, cutAnalyze, cutBuild, cutStatus, cutCancel, cutEngine, cutInstall, cutWordsFromTc, cutListen, cutBuildWithout, linkPieces };
 
 const fs = require('fs');
 const path = require('path');
@@ -21,6 +21,7 @@ const { APP_DATA_DIR, BRIDGE_SCRIPT } = require('./config');
 const { dlog } = require('./log');
 const { getProject, getSubtitles, timelineMeta } = require('./resolve');
 const { bridgeCall } = require('./fusion-bridge');
+const { linkToText } = require('./placement');
 
 const SCRIPT = path.join(path.dirname(BRIDGE_SCRIPT), 'auto_cut.py');
 const PREFS_FILE = path.join(APP_DATA_DIR, 'cut.json');
@@ -416,6 +417,38 @@ async function transformOf(it) {
     return Object.keys(out).length ? out : null;
 }
 
+// Each piece's picture and its own sound as one linked clip, as when a clip is dragged in from the media pool.
+// AppendToTimeline usually links them but not always (a whole cut came out unlinked, Resolve 21.2), so every piece on
+// V1 is linked to the sound clips under it that start and end with it (±1 frame), on any audio track. Pieces that are
+// already linked are left alone; a piece with no sound under it (picture-only media) is skipped.
+async function linkPieces(tl, vItems) {
+    if (typeof tl.SetClipsLinked !== 'function') return { linked: 0, failed: 0 };
+    const sounds = [];
+    const tracks = Number(await tl.GetTrackCount('audio')) || 0;
+    for (let t = 1; t <= tracks; t++) {
+        for (const it of (await tl.GetItemListInTrack('audio', t)) || []) {
+            sounds.push({ it, id: String(await it.GetUniqueId()), start: await it.GetStart(), end: await it.GetEnd() });
+        }
+    }
+    let linked = 0, failed = 0;
+    for (const v of vItems) {
+        const start = await v.GetStart(), end = await v.GetEnd();
+        const own = sounds.filter(s => Math.abs(s.start - start) <= 1 && Math.abs(s.end - end) <= 1);
+        if (!own.length) continue;
+        let have = [];
+        try { have = (await v.GetLinkedItems()) || []; } catch (e) { have = []; }
+        if (!Array.isArray(have)) have = Object.values(have);
+        const haveIds = new Set();
+        for (const h of have) haveIds.add(String(await h.GetUniqueId()));
+        const missing = own.filter(s => !haveIds.has(s.id)).map(s => s.it);
+        if (!missing.length) continue;
+        let ok = false;
+        try { ok = await linkToText(tl, v, missing); } catch (e) { ok = false; }
+        if (ok) linked++; else failed++;
+    }
+    return { linked, failed };
+}
+
 // The panel's own cut (its pause settings, the lines the user kept, clicks on the waveform) replaces the analysis'
 // pieces: live = { source id: { keeps: [[frame, frame)], cuts: [{ a, dur }] (the pauses, for the pause markers) } }.
 function applyLive(live, ignore) {
@@ -572,6 +605,12 @@ async function cutBuild(event, opts) {
         if (skipped.length) notes.push(skipped.length + ' piece(s) Resolve refused were left out');
         if (vItems.length !== pieces.length) notes.push('Resolve placed ' + vItems.length + ' of ' + pieces.length + ' pieces');
         if (aItems.length > vItems.length) notes.push((aItems.length - vItems.length) + ' sound clip(s) without picture are on the cut: check its start');
+
+        // picture and sound of every piece linked, like a clip dragged in by hand
+        send({ phase: 'build', text: 'Linking picture and sound…' });
+        const link = await linkPieces(tl, vItems);
+        if (link.linked) dlog('CUT-BUILD linked', link.linked, 'pieces Resolve had placed unlinked');
+        if (link.failed) notes.push(link.failed + ' piece(s) could not be linked to their sound');
 
         // transforms, per source clip
         if (prefs.copyTransform) {
