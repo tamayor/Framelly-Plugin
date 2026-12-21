@@ -195,6 +195,7 @@ function saveLast(effect, props) {
 function brollEffects() {
     const reg = registry();
     const dir = brollDir();
+    brollWarm();        // the B-roll tab or list_broll opened: start the renderer now, so the first render is quick
     const last = readJson(PREFS_FILE, {}).last || {};
     return {
         common: reg.common,
@@ -270,6 +271,15 @@ function startWorker() {
     return w;
 }
 
+// Started in the background when the B-roll effects are listed (the tab opens, list_broll), so the first render does not wait for
+// the bundle (about 5 s after an effect changed) and Chrome (about 1.5 s). Not installed: nothing happens. Unused, it
+// quits after IDLE_MS like after a render.
+function brollWarm() {
+    let w;
+    try { w = startWorker(); } catch (e) { return null; }
+    return w.ready.then(() => armIdle(w), () => { /* the next render reports why it did not start */ });
+}
+
 function armIdle(w) {
     clearTimeout(w.idle);
     if (w.jobs.size) return;
@@ -299,6 +309,7 @@ async function renderJob(job, onProgress, timeoutMs) {
             if (worker === w) worker = null;
             try { w.proc.kill(); } catch (e) { /* gone */ }
         }, limit);
+        clearTimeout(w.idle);       // a warm-up's idle clock may have started while this job waited for READY
         w.jobs.set(id, { resolve, reject, onProgress, timer });
         w.proc.stdin.write(JSON.stringify({ ...job, id }) + '\n');
     });

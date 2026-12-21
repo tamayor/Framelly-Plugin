@@ -2,6 +2,18 @@
 
 Notable changes to Framelly. The plugin's version is in `package.json` and `manifest.xml`.
 
+## Unreleased: B-roll renderer starts early, Chrome 157 back
+
+### Changed
+
+- **B-roll renderer** (`broll/render.mjs`): uses Remotion's own Chrome again (157), the version its renderer is made
+  for. The worker test-renders one small frame when it opens a Chrome; one that hangs (as 157 did in Nov 2026) is
+  skipped and remembered in `broll/.chrome/bad.json` for 14 days, and the Chrome for Testing 154 from
+  `setup-chrome.mjs` takes over. `$BROLL_CHROME` still overrides.
+- **B-roll warm-up** (`src/main/broll.js`): the render worker (bundle + Chrome) starts in the background when the B-roll
+  effects are listed (the tab opens, `list_broll`), so the first render does not wait for it. Unused, it quits after
+  10 idle minutes as before.
+
 ## Unreleased: Cut tab links picture and sound
 
 ### Fixed

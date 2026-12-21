@@ -95,19 +95,71 @@ function linkFootage(props, serveDir) {
     return () => { for (const to of made) { try { fs.rmSync(to, { recursive: true, force: true }); } catch { /* next bundle clears it */ } } };
 }
 
-// Remotion's own Chrome (157) never draws a frame on this Mac: its GPU process hangs at start-up, so every render
-// times out waiting for the root component. Chrome for Testing 154 works. Order: $BROLL_CHROME, the copy that
-// setup-chrome.mjs downloads into .chrome/, Puppeteer's cached 154 / 152, then Remotion's default.
+// Which Chrome: $BROLL_CHROME, else Remotion's own (the version its renderer is made for), then the fallbacks:
+// the Chrome for Testing 154 that setup-chrome.mjs puts in .chrome/, Puppeteer's cached 154 / 152.
+// In Nov 2026 Remotion's Chrome 157 never drew a frame on this Mac (its GPU process hung at start-up, every render
+// timed out at "Waiting for root component to load"), so 154 was pinned. On 2026-12-22 157 rendered fine in every gl
+// mode. So each Chrome is now tried with a small probe render when the worker opens it: one that hangs is skipped and
+// remembered in .chrome/bad.json (per version, for 14 days), so the slow probe happens once and not on every start.
 const CHROME_REL = 'chrome-headless-shell-mac-arm64/chrome-headless-shell';
-function chromeExecutable() {
+const BAD_FILE = path.join(HERE, '.chrome', 'bad.json');
+const BAD_DAYS = 14;
+const PROBE_MS = 20000;
+function chromeCandidates() {
     const home = process.env.HOME || '';
-    const tries = [
-        process.env.BROLL_CHROME,
+    if (process.env.BROLL_CHROME) return [{ exe: process.env.BROLL_CHROME, key: 'env:' + process.env.BROLL_CHROME }];
+    let ownVersion = 'unknown';
+    try { ownVersion = fs.readFileSync(path.join(HERE, 'node_modules', '.remotion', 'chrome-headless-shell', 'VERSION'), 'utf8').trim(); } catch { /* not downloaded yet: ensureBrowser does it */ }
+    const fallbacks = [
         path.join(HERE, '.chrome', CHROME_REL),
         path.join(home, '.cache/puppeteer/chrome-headless-shell/mac_arm-154.0.8037.57', CHROME_REL),
         path.join(home, '.cache/puppeteer/chrome-headless-shell/mac_arm-152.0.7977.42', CHROME_REL)
-    ];
-    return tries.find((p) => p && fs.existsSync(p)) || null;
+    ].filter((p) => fs.existsSync(p));
+    return [{ exe: null, key: 'remotion:' + ownVersion }, ...[...new Set(fallbacks)].map((exe) => ({ exe, key: exe }))];
+}
+function readBad() {
+    try {
+        const all = JSON.parse(fs.readFileSync(BAD_FILE, 'utf8'));
+        const cut = Date.now() - BAD_DAYS * 86400000;
+        return Object.fromEntries(Object.entries(all).filter(([, at]) => Date.parse(at) > cut));
+    } catch { return {}; }
+}
+function markBad(key) {
+    try {
+        fs.mkdirSync(path.dirname(BAD_FILE), { recursive: true });
+        fs.writeFileSync(BAD_FILE, JSON.stringify({ ...readBad(), [key]: new Date().toISOString() }, null, 2));
+    } catch { /* only a memo */ }
+}
+// The probe: open the composition list and draw one small frame, which is where a hanging Chrome gets stuck.
+async function probe(br, url) {
+    let id = null;
+    try { id = JSON.parse(fs.readFileSync(path.join(HERE, 'effects.json'), 'utf8')).effects[0].id; } catch { return; }
+    const inputProps = { _w: 320, _h: 180, _fps: 30, _frames: 30 };
+    const composition = await selectComposition({ serveUrl: url, id, inputProps, puppeteerInstance: br, timeoutInMilliseconds: PROBE_MS });
+    await renderStill({ serveUrl: url, composition, inputProps, frame: 15, output: path.join(HERE, '.bundle', 'probe.png'), imageFormat: 'png', puppeteerInstance: br, overwrite: true, timeoutInMilliseconds: PROBE_MS });
+}
+async function openWorkingBrowser(url) {
+    const bad = readBad();
+    const all = chromeCandidates();
+    const tries = all.filter((c) => !bad[c.key]);
+    if (!tries.length) tries.push(...all);       // all marked bad: try them again rather than not at all
+    let lastErr = null;
+    for (const c of tries) {
+        let br = null;
+        try {
+            if (!c.exe) await ensureBrowser();
+            br = await openBrowser('chrome', { browserExecutable: c.exe, chromiumOptions: { gl: 'angle' } });
+            if (tries.length > 1) await probe(br, url);       // a single choice is used as it is
+            process.stderr.write('chrome: ' + c.key + '\n');
+            return br;
+        } catch (e) {
+            lastErr = e;
+            process.stderr.write('chrome: ' + c.key + ' failed: ' + String(e && e.message || e).split('\n')[0] + '\n');
+            try { await br?.close({ silent: true }); } catch { /* gone */ }
+            if (tries.length > 1) markBad(c.key);
+        }
+    }
+    throw lastErr || new Error('No Chrome could render');
 }
 
 async function warm() {
@@ -122,11 +174,7 @@ async function warm() {
         serveUrl = await bundle({ entryPoint: ENTRY, outDir, webpackOverride: (c) => c });
     }
     servedHash = hash;
-    if (!browser) {
-        const exe = chromeExecutable();
-        if (!exe) await ensureBrowser();
-        browser = await openBrowser('chrome', { browserExecutable: exe, chromiumOptions: { gl: 'angle' } });
-    }
+    if (!browser) browser = await openWorkingBrowser(serveUrl);
     return serveUrl;
 }
 
