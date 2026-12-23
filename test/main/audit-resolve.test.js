@@ -33,6 +33,10 @@ TT.presetOutputFor = () => null;
 TT.titleKindFor = () => 'text';
 TT.titlesDir = () => TITLES;
 
+const FONTS = env.main('fonts');
+const fontLookups = [];
+FONTS.copyFontsForSetting = async (file, design) => { fontLookups.push([path.basename(file), design.font, design.style]); return []; };
+
 const LIB = env.main('library');
 let lib = { animations: [] };
 LIB.loadLib = () => JSON.parse(JSON.stringify(lib));
@@ -119,6 +123,33 @@ test('syncLiveTransform sets the last placed sound clip\'s volume (findItemsById
     await TS.syncLiveTransform(null, { posX: 0, posY: 0, scale: 1, rotation: 0, sfxVolume: -4 });
     assert.equal(audio.properties.AudioVolume, -4);
     assert.equal(audio.properties.AudioVolumeEnabled, true);
+});
+
+test('syncLiveTransform looks a font up once while a drag goes on, and at once for another font or preset', async () => {
+    const TS = env.main('timeline-sync');
+    const tl = live(makeTimeline({ tracks: { video: [[{ name: 'A001.mov', start: 0, end: 300 }], [{ name: 'Text+ Pop', start: 50, end: 90, id: 'txt-1' }]] } }));
+    connect(tl);
+    const clip = tl.tracks.video[1].items[0];
+    state.lastPlacedItemId = 'txt-1';
+    const was = lib;
+    lib = { animations: [{ id: 'f1', name: 'Pop', file: 'f1.setting' }, { id: 'f2', name: 'Drop', file: 'f2.setting' }] };
+    const realNow = Date.now;
+    let now = realNow();
+    Date.now = () => now;
+    const sync = (id, font, style, posX) => TS.syncLiveTransform(null, { id, posX, posY: 0, scale: 1, rotation: 0, textDesign: { font, style, size: posX } });
+    try {
+        fontLookups.length = 0;
+        for (let i = 1; i <= 20; i++) { now += 50; assert.deepEqual(await sync('f1', 'Poppins', 'Bold', i), { ok: true }); }
+        assert.equal(clip.properties.Pan, 20, 'every tick still moves the clip');
+        assert.deepEqual(fontLookups, [['f1.setting', 'Poppins', 'Bold']]);
+        await sync('f1', 'Poppins', 'Light', 21);
+        await sync('f1', 'Inter', 'Light', 22);
+        await sync('f2', 'Inter', 'Light', 23);
+        assert.equal(fontLookups.length, 4, 'a new style, font or preset does not wait');
+        now += 5000;
+        await sync('f2', 'Inter', 'Light', 24);
+        assert.equal(fontLookups.length, 5, 'looked up again after 5 s');
+    } finally { Date.now = realNow; lib = was; }
 });
 
 // ------------------------------------------------------------------ PR-10 tool-schemas

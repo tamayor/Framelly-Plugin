@@ -2098,7 +2098,11 @@ def clip_text_sig(comp, tool):
     """A short hash of the text a word-timed clip types or pops: the Template's StyledText and the Text of its
     FollowerN / PopN tools (the same inputs op_word_fit_info reads; never a follower-driven Text+)."""
     parts = []
-    txt = get_in(tool, "StyledText")
+    # Pop Up, Word Cascade and the like: a follower drives the Template's text. Its own Text input is read instead (a
+    # GetInput of the driven text can deadlock Resolve, and the panel asks for this again and again).
+    drv = is_driven(tool, "StyledText")
+    fed = drv is not None and attrs(drv).get("TOOLS_RegID") in FOLLOWERS
+    txt = get_in(drv, "Text") if fed else get_in(tool, "StyledText")
     if isinstance(txt, str):
         parts.append(txt)
     for t in tool_list(comp):

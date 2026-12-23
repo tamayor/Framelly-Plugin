@@ -241,3 +241,43 @@ test('refineWordTimes: words keep their order and stay inside the window, measur
     for (let i = 1; i < r.length; i++) assert.ok(r[i].start > r[i - 1].start && r[i].start >= r[i - 1].end - 1e-9, JSON.stringify(r));
     assert.ok(r[2].end <= 1.0 + 1e-9, 'a measured end stays in the window: ' + r[2].end);
 });
+
+test('readAhead: results in order, at most 4 at once, long pieces one at a time, an error only at its own turn', async () => {
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    let now = 0, most = 0;
+    const start = async (x) => { most = Math.max(most, ++now); await wait(x.ms); now--; if (x.bad) throw new Error('bad ' + x.n); return x.n; };
+    const items = [9, 1, 5, 1, 3, 1, 1].map((ms, n) => ({ n, ms, bad: n === 3 }));
+    const get = M.readAhead(items, start, () => 10);
+    const got = [];
+    for (let i = 0; i < items.length; i++) { try { got.push(await get(i)); } catch (e) { got.push(e.message); } }
+    assert.deepEqual(got, [0, 1, 2, 'bad 3', 4, 5, 6]);
+    assert.equal(most, 4);
+    most = 0;
+    const long = M.readAhead(items.slice(0, 3), start, () => 3600);
+    for (let i = 0; i < 3; i++) assert.equal(await long(i), i);
+    assert.equal(most, 1);
+});
+
+test('cachedTimelineWords: a rewritten, a broken and a removed record are noticed', () => {
+    const fs = require('fs'), os = require('os'), path = require('path');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'elsa-tlwords-'));
+    const media = path.join(dir, 'a.mp4'), rec = path.join(dir, 'r.json');
+    fs.writeFileSync(media, 'x');
+    const st = fs.statSync(media);
+    const seg = { file: media, tlStart: 0, tlEnd: 100, srcStartFrame: 0, srcEndFrame: 100, srcFps: 25 };
+    const text = (w) => JSON.stringify({ timeline: true, from: 0, to: 100, fps: 25, pieces: [Object.assign({ size: st.size, mtime: Math.round(st.mtimeMs) }, seg)], words: [{ w, start: 41, end: 50 }] });
+    const ask = () => M.cachedTimelineWords([seg], 40, 70, { dir });
+    fs.writeFileSync(rec, text('one'));
+    assert.equal(ask()[0].w, 'one');
+    ask()[0].w = 'changed by a caller';
+    assert.equal(ask()[0].w, 'one');
+    fs.writeFileSync(rec, text('second'));
+    assert.equal(ask()[0].w, 'second');
+    fs.writeFileSync(rec, text('second').slice(0, 60));
+    assert.equal(ask(), null);
+    fs.writeFileSync(rec, text('third one'));
+    assert.equal(ask()[0].w, 'third one');
+    fs.unlinkSync(rec);
+    assert.equal(ask(), null);
+    fs.rmSync(dir, { recursive: true, force: true });
+});

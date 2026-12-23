@@ -323,5 +323,46 @@ class SegmentLayerTest(unittest.TestCase):
         self.assertEqual(fb.seg_layer(None, 2), 2)
 
 
+class TextSignature(unittest.TestCase):
+    """clip_text_sig runs on every timing poll: it must see text edits without reading a follower-driven text."""
+
+    class Tool(_FakeTool):
+        def __init__(self, name, *a):
+            super(TextSignature.Tool, self).__init__(*a)
+            self._name, self.reads = name, []
+
+        def GetAttrs(self):
+            return {"TOOLS_Name": self._name, "TOOLS_RegID": self._reg}
+
+        def GetInput(self, name):
+            self.reads.append(name)
+            return self._values.get(name)
+
+    def sig(self, *tools):
+        fb.req_cache_clear()
+        return fb.clip_text_sig(dvr.Comp(list(tools)), tools[0])
+
+    def test_a_follower_driven_text_is_never_read_and_an_edit_still_shows(self):
+        for reg in fb.FOLLOWERS:
+            for name in ("Follower1", "Renamed"):
+                fol = self.Tool(name, reg, {}, {"Text": "one two"})
+                tpl = self.Tool("Template", "TextPlus", {"StyledText": _Inp(src=fol)}, {"StyledText": "one two"})
+                before = self.sig(tpl, fol)
+                self.assertTrue(before)
+                self.assertEqual(self.sig(tpl, fol), before)
+                fol._values["Text"] = "one three"
+                self.assertNotEqual(self.sig(tpl, fol), before)
+                self.assertNotIn("StyledText", tpl.reads)
+
+    def test_plain_and_keyframed_text_is_read_as_before(self):
+        spline = self.Tool("Spline1", "BezierSpline")
+        for inputs in ({}, {"StyledText": _Inp(src=spline)}):
+            tpl = self.Tool("Template", "TextPlus", inputs, {"StyledText": "one two"})
+            before = self.sig(tpl)
+            tpl._values["StyledText"] = "one three"
+            self.assertNotEqual(self.sig(tpl), before)
+            self.assertIn("StyledText", tpl.reads)
+
+
 if __name__ == "__main__":
     unittest.main()

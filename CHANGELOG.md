@@ -2,6 +2,28 @@
 
 Notable changes to Framelly. The plugin's version is in `package.json` and `manifest.xml`.
 
+## Unreleased: Faster sound passes, lighter panel
+
+### Changed
+
+- **Pauses, Cut tab waveform, transcription audio** (`readAhead` in `src/main/media-analysis.js`): on a cut made of many
+  pieces, up to 4 pieces of sound are read at once and used in order, with the same results, progress and Cancel. About
+  3.5x faster on 34 to 68 piece cuts. Shot detection still reads one clip at a time.
+- **Transcript look-ups**: each cached transcript is parsed once per file version, not on every look-up.
+- **Speech engine check**: one Python's engines are looked for together.
+- **Panel**: the preset previews' drawing loop checks 10 times a second instead of 60 on tabs that do not show them;
+  the frame-range read-out is rewritten only when it changes; a streaming Chat answer rebuilds only its changed blocks.
+- **Live sync** (`src/main/timeline-sync.js`): a drag looks the preset's fonts up once per 5 s instead of on every
+  update (each look-up starts a process, ~65 ms of CPU). Another font, style or preset is looked up at once.
+- **Start-up** (`src/main/png-compress.js`): the check for uncompressed previews lets other work run every 8 ms instead
+  of blocking for up to 0.5 s.
+
+### Fixed
+
+- **Prompt tab, Text mode**: changing Placement a second time no longer drops text typed since the first change.
+- **Timing poll** (`clip_text_sig` in `src/python/fusion_bridge.py`): for presets whose text a follower drives (Pop Up,
+  Word Cascade, ...) the follower's own text is read, never the driven Text+ (a script read of it can deadlock Resolve).
+
 ## Unreleased: B-roll renderer starts early, Chrome 157 back
 
 ### Changed

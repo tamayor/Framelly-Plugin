@@ -142,22 +142,26 @@ async function compressPng(file) {
     return buf.length - next.length;
 }
 
-// Every still-uncompressed PNG under dir (recursively). One file at a time, so the app stays responsive.
+// Every still-uncompressed PNG under dir (recursively). One file at a time, so the app stays responsive. Looking at the
+// files alone blocks too (thousands of previews at start-up: ~0.4 s in one go), so the walk lets go every WALK_SLICE_MS.
+const WALK_SLICE_MS = 8;
 let treeRun = Promise.resolve();
 function compressPngTree(dir) {
     treeRun = treeRun.then(async () => {
-        let saved = 0, count = 0;
+        let saved = 0, count = 0, since = Date.now();
+        const breathe = async () => { await new Promise(r => setImmediate(r)); since = Date.now(); };
         const walk = async d => {
             let names = [];
             try { names = fs.readdirSync(d); } catch (e) { return; }
             for (const n of names) {
+                if (Date.now() - since >= WALK_SLICE_MS) await breathe();
                 const f = path.join(d, n);
                 let st;
                 try { st = fs.statSync(f); } catch (e) { continue; }
                 if (st.isDirectory()) await walk(f);
                 else if (/\.png$/i.test(n) && isUncompressedPng(f)) {
                     try { const s = await compressPng(f); if (s) { saved += s; count++; } } catch (e) { /* leave it as is */ }
-                    await new Promise(r => setImmediate(r));
+                    await breathe();
                 }
             }
         };

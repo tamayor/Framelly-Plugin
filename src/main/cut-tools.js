@@ -210,12 +210,17 @@ async function cutToolsWave(event, opts) {
     const span = Math.max(1, media.to - media.from);
     const n = Math.max(400, Math.min(180000, Math.round(span / media.fps * 100)));    // 10 ms buckets (the envelope's own step) up to 30 min
     const out = new Uint8Array(n);
-    for (const s of segs) {
+    const windowOf = (s) => {
+        const map = MEDIA.sourceMapper(s), t0 = Math.max(0, map.toFile(Math.max(media.from, s.tlStart)));
+        return { start: t0, duration: Math.max(0.05, map.toFile(Math.min(media.to, s.tlEnd)) - t0), peak: true };
+    };
+    const envelopeOf = MEDIA.readAhead(segs, (s) => MEDIA.audioEnvelope(s.file, windowOf(s)), (s) => windowOf(s).duration);
+    for (let q = 0; q < segs.length; q++) {
+        const s = segs[q];
         const a = Math.max(media.from, s.tlStart), b = Math.min(media.to, s.tlEnd);
         const map = MEDIA.sourceMapper(s);
-        const t0 = Math.max(0, map.toFile(a));
         let env;
-        try { env = await MEDIA.audioEnvelope(s.file, { start: t0, duration: Math.max(0.05, map.toFile(b) - t0), peak: true }); } catch (e) { continue; }
+        try { env = await envelopeOf(q); } catch (e) { continue; }
         // every bucket of this clip reads the readings it covers (going the other way round left some buckets empty,
         // and an empty bucket read as silence)
         const k0 = Math.max(0, Math.floor((a - media.from) / span * n)), k1 = Math.min(n, Math.ceil((b - media.from) / span * n));

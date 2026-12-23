@@ -93,3 +93,14 @@ test('the CLI is looked for in the usual places, an override first', () => {
     const win = cliCandidates('C:\\Users\\x', 'win32', { APPDATA: 'C:\\Users\\x\\AppData\\Roaming' });
     assert.equal(win[0], 'C:\\Users\\x\\AppData\\Roaming\\npm\\claude.cmd');
 });
+
+test('a very long line in many chunks reads the same as in one', () => {
+    const lines = [
+        line({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Hi '.repeat(50000) } } }),
+        line({ type: 'result', subtype: 'success', result: 'ok' })
+    ];
+    const whole = run(lines);
+    assert.ok(whole.length >= 1);
+    assert.deepEqual(run(lines, 65536), whole);
+    assert.deepEqual(run(lines, lines[0].length), whole, 'a chunk that ends on the line end');
+});

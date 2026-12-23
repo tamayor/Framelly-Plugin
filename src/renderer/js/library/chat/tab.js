@@ -58,8 +58,11 @@ function chatSpanNodes(spans) {
     });
 }
 
-function chatMarkdown(text) {
-    return chatBlocks(text).map(b => {
+function chatMarkdown(text) { return chatBlockNodes(chatBlocks(text)); }
+
+// One node per block.
+function chatBlockNodes(blocks) {
+    return blocks.map(b => {
         if (b.type === 'h') return createEl('div', 'chat-h chat-h' + Math.min(3, b.level), chatSpanNodes(b.spans));
         if (b.type === 'code') return createEl('pre', 'chat-pre', b.text);
         if (b.type === 'hr') return createEl('hr', 'chat-hr');
@@ -175,7 +178,15 @@ function chatDrawLiveText() {
     chat.raf = 0;
     const L = chat.live;
     if (!L || !L.textEl) return;
-    L.textEl.replaceChildren(...chatMarkdown(L.text));
+    // Only the blocks that changed since the last redraw (usually the last one) are built again: a long answer costs
+    // no more per frame than a short one, and a selection in its finished part stays.
+    const blocks = chatBlocks(L.text), sigs = blocks.map(b => JSON.stringify(b));
+    const had = L.drawnEl === L.textEl ? L.drawn : [];
+    let same = 0;
+    while (same < had.length && same < sigs.length && had[same] === sigs[same]) same++;
+    while (L.textEl.childNodes.length > same) L.textEl.lastChild.remove();
+    L.textEl.append(...chatBlockNodes(blocks.slice(same)));
+    L.drawnEl = L.textEl; L.drawn = sigs;
     chatToBottom();
 }
 

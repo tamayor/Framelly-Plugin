@@ -100,3 +100,22 @@ test('migrations add their section / row once and leave everything else as it wa
     assert.equal(P.withTrimmingSection('no settings'), 'no settings');
     assert.equal(t2.replace(/\n\s+HIGHLIGHT_BOX:.*\n.*\n/, '\n'), old, 'nothing else changed');
 });
+
+test('Text mode: a second Placement change keeps what was typed after the first', () => {
+    const ta = { value: '' };
+    let place = { rangeFrom: 3, rangeTo: 6, audioMode: 'any', firstEmpty: false };
+    const C = loadPanelScripts(['core/color.js', 'library/prompt/parser.js', 'library/prompt/catalog.js'], {
+        $: (id) => (id === 'promptText' ? ta : null), document: { activeElement: null }, placeOptions: () => place,
+        saveJobPrompt: () => { }, refreshPromptFlags: () => { }, renderPromptHilite: () => { }, setPromptStatus: () => { }
+    });
+    C.pb.mode = 'text';
+    C.pb.full = ta.value = '## SETTINGS\n\nPOSITION\n  CLIP_TRACK: V2–∞\n\n## RULES\nrule one\n';
+    C.promptPlacementChanged();
+    assert.match(C.pb.full, /CLIP_TRACK: V3–V6/);
+    C.pb.full = ta.value = C.pb.full + 'rule two\n';
+    place = Object.assign({}, place, { rangeFrom: 4 });
+    C.promptPlacementChanged();
+    assert.match(C.pb.full, /CLIP_TRACK: V4–V6/);
+    assert.match(C.pb.full, /rule one\nrule two/);
+    assert.equal(ta.value, C.pb.full);
+});

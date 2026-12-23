@@ -10,7 +10,7 @@ const QUIET_SPEECH_DB = -50;        // a span whose loud parts stay under this i
 
 module.exports = {
     ffmpegBin, ffprobeBin, probeMedia, audioEnvelope, pausesFromEnvelope, findPauses, sceneCuts, shotsFromCuts,
-    frameContent, beatGrid, findBeats, snapCuts, sourceMapper, pickSegments, analyseTimeline, transcribeTimeline, cachedTimelineWords, guessLanguage, renderFlags, asrStatus, transcribeWords, cachedWords, installAsr, stopAsr, ensureAsrModel, refineWordTimes, pcmEnvelope, refineCaches,
+    frameContent, beatGrid, findBeats, snapCuts, sourceMapper, pickSegments, analyseTimeline, transcribeTimeline, cachedTimelineWords, guessLanguage, renderFlags, asrStatus, transcribeWords, cachedWords, installAsr, stopAsr, ensureAsrModel, refineWordTimes, pcmEnvelope, refineCaches, readAhead,
     QUIET_SPEECH_DB
 };
 
@@ -101,6 +101,36 @@ function probeMedia(file) {
     });
 }
 
+// Sound passes over a cut's many short pieces: the next few are read while one is being used, and the caller still takes
+// the results one by one in order, so what it does with them (order, progress, errors, Cancel) is as if they were read
+// one after another. start(item, i) returns the promise; secondsOf(item) is how much sound it reads.
+//   const get = readAhead(pieces, (p) => audioEnvelope(...), (p) => seconds);   ... await get(i)   // i = 0, 1, 2, ...
+// At most AHEAD at once, and only while the pieces read ahead add up to AHEAD_S of sound (long ones go one at a time, so
+// memory stays as before). For sound only: decoding video in parallel would take the machine away from Resolve.
+const AHEAD = 4, AHEAD_S = 900;
+function readAhead(items, start, secondsOf) {
+    const going = new Map();        // index -> { promise, secs }
+    let next = 0;
+    const launch = (i) => {
+        const secs = Number(secondsOf(items[i])) || 0;
+        const promise = (async () => start(items[i], i))();
+        promise.catch(() => { /* reported when its turn comes */ });
+        going.set(i, { promise, secs });
+        next = i + 1;
+    };
+    return async (i) => {
+        if (!going.has(i)) launch(i);
+        let sum = 0;
+        for (const g of going.values()) sum += g.secs;
+        while (next < items.length && going.size < AHEAD) {
+            sum += Number(secondsOf(items[next])) || 0;
+            if (sum > AHEAD_S) break;
+            launch(next);
+        }
+        try { return await going.get(i).promise; } finally { going.delete(i); }
+    };
+}
+
 // ------------------------------------------------------------------ sound: envelope, pauses
 
 // The level of a window of the file's sound every 10 ms: { hop, db: Float32Array (dBFS), low, high } where low / high
@@ -142,7 +172,13 @@ async function audioEnvelope(file, opts) {
 }
 
 function percentile(arr, p) {
-    const a = Array.from(arr).filter(Number.isFinite).sort((x, y) => x - y);
+    let a;
+    if (arr instanceof Float32Array) {      // levels: a typed array sorts by number on its own, about 4x faster
+        a = new Float32Array(arr.length);
+        let n = 0;
+        for (let i = 0; i < arr.length; i++) if (Number.isFinite(arr[i])) a[n++] = arr[i];
+        a = a.subarray(0, n).sort();
+    } else a = Array.from(arr).filter(Number.isFinite).sort((x, y) => x - y);
     if (!a.length) return -100;
     return a[Math.min(a.length - 1, Math.max(0, Math.floor(p * (a.length - 1))))];
 }
@@ -476,10 +512,9 @@ function hasModule(py, mod) {
 async function asrStatus() {
     const found = [];
     for (const py of pythonCandidates()) {
-        for (const [name, e] of Object.entries(ASR_ENGINES)) {
-            if (found.some(f => f.engine === name)) continue;
-            if (await hasModule(py, e.module)) found.push({ engine: name, python: py, model: e.model });
-        }
+        const ask = Object.entries(ASR_ENGINES).filter(([name]) => !found.some(f => f.engine === name));
+        const has = await Promise.all(ask.map(([, e]) => hasModule(py, e.module)));      // one Python's engines together
+        ask.forEach(([name, e], i) => { if (has[i]) found.push({ engine: name, python: py, model: e.model }); });
     }
     const order = Object.keys(ASR_ENGINES);
     found.sort((a, b) => order.indexOf(a.engine) - order.indexOf(b.engine));
@@ -760,6 +795,34 @@ function refineOne(file) {
     if (!REFINING.has(file)) REFINING.set(file, refineRecord(file).finally(() => REFINING.delete(file)));
     return REFINING.get(file);
 }
+// What a cached run covers, without its words: { from, to, toEnd, pieces, file, size, mtime, start, duration, timeline,
+// refine, hasWords }, or null when the file is no readable record. Every look-up goes through all records (hundreds) and
+// needs the words of one, so each is parsed once per file version (size + time) and only this part is kept.
+const RECORD_HEADS = new Map();      // cache file -> { v, head }
+const RECORD_HEADS_MAX = 5000;
+function recordHead(file) {
+    let v;
+    try { const st = fs.statSync(file); v = st.size + ':' + st.mtimeMs; } catch (e) { RECORD_HEADS.delete(file); return null; }
+    const have = RECORD_HEADS.get(file);
+    if (have && have.v === v) return have.head;
+    let head = null;
+    try {
+        const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+        if (j) {
+            head = { hasWords: Array.isArray(j.words) };
+            for (const k of ['from', 'to', 'toEnd', 'pieces', 'file', 'size', 'mtime', 'start', 'duration', 'timeline', 'refine']) head[k] = j[k];
+        }
+    } catch (e) { head = null; }
+    if (RECORD_HEADS.size >= RECORD_HEADS_MAX) RECORD_HEADS.clear();
+    RECORD_HEADS.set(file, { v, head });
+    return head;
+}
+
+// A record's words, or null (a record another process is writing this moment counts as not there yet).
+function recordWords(file) {
+    try { return JSON.parse(fs.readFileSync(file, 'utf8')).words || null; } catch (e) { return null; }
+}
+
 // The cache records a read may use that are not refined yet, refined now. scope: { timeline: { from, to } } (timeline
 // frames; files: only runs that heard one of these media files), { file, from?, to? } (file seconds), or nothing (every record: slow, scripts only). -> how many were refined.
 async function refineCaches(scope) {
@@ -770,9 +833,8 @@ async function refineCaches(scope) {
         try { names = fs.readdirSync(dir).filter(n => n.endsWith('.json')); } catch (e) { return; }
         for (const name of names) {
             const file = path.join(dir, name);
-            let j;
-            try { j = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { continue; }
-            if (j && j.refine !== WORD_REFINE && Array.isArray(j.words) && ok(j)) jobs.push(refineOne(file));
+            const j = recordHead(file);
+            if (j && j.refine !== WORD_REFINE && j.hasWords && ok(j)) jobs.push(refineOne(file));
         }
     };
     const overlaps = (a, b, from, to) => !(Number.isFinite(from) && Number.isFinite(to)) || (a <= to && b >= from);
@@ -801,17 +863,18 @@ function cachedWords(file, from, to, opts) {
         const st = fs.statSync(f);
         for (const name of fs.readdirSync(WORDS_CACHE_DIR)) {
             if (!name.endsWith('.json')) continue;
-            let j;
-            try { j = JSON.parse(fs.readFileSync(path.join(WORDS_CACHE_DIR, name), 'utf8')); } catch (e) { continue; }
+            const rec = path.join(WORDS_CACHE_DIR, name), j = recordHead(rec);
+            if (!j) continue;
             if (j.file !== f || j.size !== st.size || j.mtime !== Math.round(st.mtimeMs)) continue;
             const end = j.duration > 0 ? j.start + j.duration : Infinity;
             if (!(j.start <= from + 0.01 && end >= to - 0.01)) continue;
             const margin = windowMargin(j.start, j.duration, from, to);
             if (margin + 0.01 < minMargin) continue;
-            if (!best || margin > best.margin || (margin === best.margin && (j.duration || Infinity) > (best.j.duration || Infinity))) best = { j, margin };
+            if (!best || margin > best.margin || (margin === best.margin && (j.duration || Infinity) > (best.j.duration || Infinity))) best = { j, margin, rec };
         }
     } catch (e) { /* no cache yet */ }
-    return best ? best.j.words.filter(w => w.end >= from && w.start <= to) : null;
+    const words = best && recordWords(best.rec);
+    return words ? words.filter(w => w.end >= from && w.start <= to) : null;
 }
 
 // ------------------------------------------------------------------ speech engine runs: one at a time, stoppable
@@ -1077,9 +1140,9 @@ const pieceId = (p) => [p.file, p.size, p.mtime, p.tlStart, p.tlEnd, p.srcStartF
 async function timelinePcm(pieces, from, to, fps) {
     const total = Math.max(1, Math.round((to - from) / fps * TL_RATE));
     const pcm = Buffer.alloc(total * 2);
-    for (const p of pieces) {
+    const heard = pieces.filter(p => Math.min(to, p.tlEnd) > Math.max(from, p.tlStart));
+    const decode = (p) => {
         const a = Math.max(from, p.tlStart), b = Math.min(to, p.tlEnd);
-        if (!(b > a)) continue;
         const tlDur = (b - a) / fps;
         let fileDur = tlDur;
         const af = [];
@@ -1095,10 +1158,15 @@ async function timelinePcm(pieces, from, to, fps) {
         }
         const srcFps = p.srcFps || fps;
         const t0 = (p.srcStartFrame + (a - p.tlStart) * (fileDur / tlDur) * (srcFps / fps)) / srcFps;
-        const r = await runFfmpeg(windowArgs(p.file, Math.max(0, t0), fileDur).concat(['-vn', '-map', '0:a:0', '-ac', '1', '-ar', String(TL_RATE)],
+        return runFfmpeg(windowArgs(p.file, Math.max(0, t0), fileDur).concat(['-vn', '-map', '0:a:0', '-ac', '1', '-ar', String(TL_RATE)],
             af.length ? ['-af', af.join(',')] : [], ['-f', 's16le', '-c:a', 'pcm_s16le', '-']),
             // 32 000 bytes a second: a piece over about 35 minutes would overflow the default 64 MB
             { raw: true, maxBuffer: Math.max(64 * 1024 * 1024, Math.ceil(Math.max(tlDur, fileDur) * TL_RATE * 2) + 4 * 1024 * 1024) });
+    };
+    const get = readAhead(heard, decode, (p) => (Math.min(to, p.tlEnd) - Math.max(from, p.tlStart)) / fps);
+    for (let i = 0; i < heard.length; i++) {
+        const p = heard[i], a = Math.max(from, p.tlStart), tlDur = (Math.min(to, p.tlEnd) - a) / fps;
+        const r = await get(i);
         const buf = Buffer.isBuffer(r.stdout) ? r.stdout : Buffer.alloc(0);
         const at = Math.round((a - from) / fps * TL_RATE) * 2;
         const want = Math.min(Math.round(tlDur * TL_RATE) * 2, pcm.length - at);
@@ -1129,16 +1197,17 @@ function cachedTimelineWords(segs, from, to, opts) {
     try { names = fs.readdirSync(dir); } catch (e) { return null; }
     for (const name of names) {
         if (!name.endsWith('.json')) continue;
-        let j;
-        try { j = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')); } catch (e) { continue; }
+        const rec = path.join(dir, name), j = recordHead(rec);
+        if (!j) continue;
         if (!(j.from <= from + 0.01 && j.to >= to - 0.01)) continue;
         const theirs = (j.pieces || []).filter(p => p.tlEnd > from && p.tlStart < to).map(pieceId).sort().join('\n');
         if (theirs !== here) continue;
         const margin = Math.min(j.from <= 0 ? Infinity : from - j.from, j.toEnd ? Infinity : j.to - to);
         if (margin + 0.01 < minMargin) continue;
-        if (!best || margin > best.margin) best = { j, margin };
+        if (!best || margin > best.margin) best = { rec, margin };
     }
-    return best ? best.j.words.filter(w => w.end > from && w.start < to) : null;
+    const words = best && recordWords(best.rec);
+    return words ? words.filter(w => w.end > from && w.start < to) : null;
 }
 
 // The language of the timeline's subtitles when it is clearly English: [text, ...] -> 'en' or null (null = the engine
@@ -1265,17 +1334,21 @@ async function analyseTimeline(kind, media, opts) {
         return res;
     }
     let done = 0;
+    const windowOf = (s) => {
+        const map = sourceMapper(s), t0 = map.toFile(Math.max(media.from, s.tlStart)), t1 = map.toFile(Math.min(media.to, s.tlEnd));
+        return { start: Math.max(0, t0), duration: Math.max(0.05, t1 - t0) };
+    };
+    const pausesOf = readAhead(segs, (s) => findPauses(s.file, Object.assign(windowOf(s), { noiseDb: o.noiseDb, minPause: o.minPause, keepEdges: true })), (s) => windowOf(s).duration);
     for (const s of segs) {
         if (o.progress) o.progress(done, segs.length, s.name);
         const a = Math.max(media.from, s.tlStart), b = Math.min(media.to, s.tlEnd);
         const map = sourceMapper(s);
-        const t0 = map.toFile(a), t1 = map.toFile(b);
-        const win = { start: Math.max(0, t0), duration: Math.max(0.05, t1 - t0) };
+        const win = windowOf(s);
         const inside = (f) => f >= a - 0.5 && f <= b + 0.5;
         const clip = { track: (s.kind === 'video' ? 'V' : 'A') + s.track, name: s.name, file: s.file, from: a, to: b };
         try {
             if (kind === 'pauses') {
-                const p = await findPauses(s.file, Object.assign({}, win, { noiseDb: o.noiseDb, minPause: o.minPause, keepEdges: true }));
+                const p = await pausesOf(done);
                 clip.speechDb = p.speechDb; clip.thresholdDb = p.thresholdDb;
                 if (p.quiet) res.warnings.push(clip.name + ': very quiet (speech around ' + p.speechDb + ' dBFS); pauses may be wrong');
                 for (const q of p.pauses) {

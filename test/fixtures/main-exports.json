@@ -520,6 +520,7 @@
     "pcmEnvelope:function",
     "pickSegments:function",
     "probeMedia:function",
+    "readAhead:function",
     "refineCaches:function",
     "refineWordTimes:function",
     "renderFlags:function",

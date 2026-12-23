@@ -191,7 +191,10 @@ function pbPushFields(row, key) {
 // The Placement drawer changed (or was just set up): linked rows take its values.
 function promptPlacementChanged() {
     if (pb.pushing) return;
-    const doc = pb.doc || parseJobPrompt(pb.full);
+    // Text mode has no parsed copy (applyPromptMode): the text itself is read each time, so what was typed since the last
+    // Placement change stays in.
+    const builder = pb.mode === 'builder';
+    const doc = (builder && pb.doc) || parseJobPrompt(pb.full);
     if (!doc) return;
     let changed = false;
     for (const s of doc.sections) for (const r of s.rows) {
@@ -205,7 +208,7 @@ function promptPlacementChanged() {
         r.value = v; changed = true;
     }
     if (!changed) return;
-    pb.doc = doc;
+    if (builder) pb.doc = doc;
     pb.full = serializeJobPrompt(doc);
     saveJobPrompt(pb.full);
     refreshPromptFlags();

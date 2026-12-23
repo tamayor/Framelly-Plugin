@@ -39,3 +39,28 @@ test('a frame replaced while it is being encoded keeps the new frame', async () 
     assert.ok(fs.readFileSync(f).equals(fresh));
     assert.deepEqual(fs.readdirSync(env.DATA_DIR).filter(n => n.startsWith('png-b.png.tmp')), []);
 });
+
+test('a big folder is walked in slices, and every stored PNG in it is still found', async () => {
+    const dir = path.join(env.DATA_DIR, 'png-tree');
+    fs.mkdirSync(path.join(dir, 'sub'), { recursive: true });
+    const done = path.join(dir, 'done.png');
+    fs.writeFileSync(done, rawPng(8, 8, 3));
+    await P.compressPng(done);
+    for (let i = 0; i < 1500; i++) fs.copyFileSync(done, path.join(dir, 'p' + String(i).padStart(4, '0') + '.png'));
+    fs.writeFileSync(path.join(dir, 'zz.png'), rawPng(64, 64, 10));
+    fs.writeFileSync(path.join(dir, 'sub', 'a.png'), rawPng(64, 64, 20));
+    fs.writeFileSync(path.join(dir, 'note.txt'), 'x');
+    // the clock jumps at every look, so each file ends its slice: other work must get a turn between them
+    const realNow = Date.now;
+    let t = 0, turns = 0, going = true;
+    Date.now = () => (t += 10);
+    const tick = () => { turns++; if (going) setImmediate(tick); };
+    setImmediate(tick);
+    let r;
+    try { r = await P.compressPngTree(dir); } finally { Date.now = realNow; going = false; }
+    assert.equal(r.count, 2);
+    assert.ok(r.saved > 0);
+    assert.ok(turns >= 1500, 'turns: ' + turns);
+    assert.equal(P.isUncompressedPng(path.join(dir, 'zz.png')), false);
+    assert.equal(P.isUncompressedPng(path.join(dir, 'sub', 'a.png')), false);
+});

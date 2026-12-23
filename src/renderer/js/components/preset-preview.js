@@ -624,7 +624,9 @@
     let last = 0;
     function loop(ts) {
         // Always schedule the next frame first, so one drawing error can never freeze the previews.
-        requestAnimationFrame(loop);
+        // Only the Use tab draws them: on the other tabs this looks 10 times a second whether it is back, not 60.
+        if (state.tab === 'apply') requestAnimationFrame(loop);
+        else setTimeout(() => requestAnimationFrame(loop), 100);
         try { tick(ts); } catch (e) { console.error('preview loop:', e); }
     }
     // Only the thumbnails inside the window are drawn each frame (a long preset list draws a dozen, not all of them);

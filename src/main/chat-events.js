@@ -148,7 +148,11 @@ function createStreamReader(onEvent) {
 
     return {
         feed(chunk) {
-            buf += String(chunk);
+            const s = String(chunk);
+            buf += s;
+            // buf never holds a line end between calls: a chunk without one completes nothing, and a picture's line (MBs in
+            // 64 KB chunks) is not searched again from its start every time
+            if (s.indexOf('\n') < 0) return;
             let i;
             while ((i = buf.indexOf('\n')) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); }
         },

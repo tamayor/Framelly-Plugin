@@ -182,8 +182,9 @@ function frameRangeBar(opts) {
         const a = at();
         const show = a !== null && a >= 0 && a <= L;
         ph.classList.toggle('hidden', !show);
-        if (show) { ph.style.left = pct(a, L); phLab.textContent = a + ' f'; }
+        if (show) { ph.style.left = pct(a, L); if (phLab.textContent !== a + ' f') phLab.textContent = a + ' f'; }
     };
+    let readHtml = null;
     const draw = () => {
         const L = lastOf();
         range.style.left = pct(r.s, L); range.style.width = ((r.e - r.s) / L * 100) + '%';
@@ -191,7 +192,8 @@ function frameRangeBar(opts) {
         hs.classList.toggle('on', !!drag && active !== 'e'); he.classList.toggle('on', !!drag && active !== 's');
         paintPh(L);
         wl.paint();
-        read.innerHTML = opts.read ? opts.read(r.s, r.e, L) : 'Start <b>' + r.s + '</b> · End <b>' + r.e + '</b> <span class="fxr-len">/ ' + (L + 1) + ' f</span>';
+        const html = opts.read ? opts.read(r.s, r.e, L) : 'Start <b>' + r.s + '</b> · End <b>' + r.e + '</b> <span class="fxr-len">/ ' + (L + 1) + ' f</span>';
+        if (html !== readHtml) read.innerHTML = readHtml = html;      // drawn 7 times a second: only a change is laid out again
     };
     const paint = () => { if (!drag) pull(); draw(); };
     const glide = () => { bar.classList.add('glide'); clearTimeout(bar._g); bar._g = setTimeout(() => bar.classList.remove('glide'), 220); };

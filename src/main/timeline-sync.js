@@ -126,6 +126,17 @@ async function updateLatest(event, req) {
     return { ok: true, lib: libForUI(), updatedClip, animName: a.name };
 }
 
+// A drag syncs many times a second and every font look-up starts an osascript process (~65 ms of CPU): the same preset
+// file, font and style are looked up once per 5 s. Another font or preset is looked up at once.
+const FONT_LOOKUP_MS = 5000;
+let fontLookup = { key: '', at: 0 };
+function copyFontsOnce(file, design) {
+    const key = JSON.stringify([file, design.font || '', design.style || '']), now = Date.now();
+    if (key === fontLookup.key && now - fontLookup.at < FONT_LOOKUP_MS) return;
+    fontLookup = { key, at: now };
+    copyFontsForSetting(file, design).catch(() => {});
+}
+
 async function syncLiveTransform(event, req) {
     if (state.applying || state.liveSession) return { ok: false };      // a Resolve preview is running: only its own clip is updated
     try {
@@ -213,7 +224,7 @@ async function syncLiveTransform(event, req) {
         if (req.textDesign) {
             const animId = req.animId || req.id;
             const a = animId ? loadLib().animations.find(x => x.id === animId) : null;
-            if (a) copyFontsForSetting(path.join(ANIM_DIR, a.file), req.textDesign).catch(() => {});
+            if (a) copyFontsOnce(path.join(ANIM_DIR, a.file), req.textDesign);
         }
 
         return { ok: true };
