@@ -389,5 +389,53 @@ class ScanText(unittest.TestCase):
             self.assertNotIn("Text1.StyledText", mt.reads)
 
 
+class RowText(unittest.TestCase):
+    """The Upper / Emphasize / Lower splitter: a follower-fed row is read and written on its follower only."""
+
+    class Tool(TextSignature.Tool):
+        def SetInput(self, name, value, time=None):
+            self._values[name] = value
+
+    class Comp(dvr.Comp):
+        def Lock(self):
+            pass
+
+        Unlock = Lock
+
+    def clip(self, text="fed row"):
+        fol = self.Tool("Follower1", "StyledTextFollower", {}, {"Text": text})
+        mt = self.Tool("Template", "MultiText", {"Text1.StyledText": _Inp(src=fol)},
+                       {"Text1.StyledText": "driven", "Text2.StyledText": "plain row"})
+        comp = self.Comp([mt, fol])
+        fb.req_cache_clear()
+        for name, value in (("get_comp", lambda *a: comp), ("rekey_comp", lambda *a: None), ("glass_after", lambda *a: None),
+                            ("lead_single_segment", lambda *a: False)):
+            real = getattr(fb, name)
+            self.addCleanup(setattr, fb, name, real)
+            setattr(fb, name, value)
+        return mt, fol
+
+    def test_setting_rows(self):
+        mt, fol = self.clip()
+        got = fb.op_mt_rows_set({"item": "x", "texts": {"1": "new one", "2": "new two", "7": "no such row"}})
+        self.assertEqual(sorted(got["set"]), [1, 2])
+        self.assertEqual(fol._values["Text"], "new one")
+        self.assertEqual(mt._values["Text2.StyledText"], "new two")
+        self.assertEqual(mt._values["Text1.StyledText"], "driven", "the driven input is not written")
+        self.assertNotIn("Text7.StyledText", mt._values)
+        self.assertNotIn("Text1.StyledText", mt.reads)
+
+    def test_reading_rows(self):
+        mt, fol = self.clip()
+        self.assertEqual([fb.row_text(mt, n) for n in (1, 2, 3)], ["fed row", "plain row", None])
+        self.assertFalse(fb.segment_text_empty(mt, 1, {}))
+        fol._values["Text"] = "  "
+        self.assertTrue(fb.segment_text_empty(mt, 1, {}))
+        fol._values["Text"] = None       # unreadable: the row still counts, and the driven text stays unread
+        self.assertEqual(fb.row_text(mt, 1), "")
+        self.assertFalse(fb.segment_text_empty(mt, 1, {}))
+        self.assertNotIn("Text1.StyledText", mt.reads)
+
+
 if __name__ == "__main__":
     unittest.main()

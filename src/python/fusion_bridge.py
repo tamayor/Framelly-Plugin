@@ -3463,12 +3463,7 @@ def segment_text_empty(mt, n, lm=None):
         return False
     try:
         n = seg_layer(mt, n, lm)
-        txt = None
-        drv = is_driven(mt, "Text%d.StyledText" % n)
-        if drv is not None and attrs(drv).get("TOOLS_RegID") in FOLLOWERS:
-            txt = get_in(drv, "Text")
-        if not isinstance(txt, str):
-            txt = get_in(mt, "Text%d.StyledText" % n)
+        txt = shown_text(mt, "Text%d.StyledText" % n)
         return isinstance(txt, str) and not txt.strip()
     except Exception:
         return False
@@ -3489,8 +3484,7 @@ def row_text(mt, n):
     drv = is_driven(mt, "Text%d.StyledText" % n)
     if drv is not None and attrs(drv).get("TOOLS_RegID") in FOLLOWERS:
         txt = get_in(drv, "Text")
-        if isinstance(txt, str):
-            return txt
+        return txt if isinstance(txt, str) else ""      # the layer is there; its driven text is never read
     txt = get_in(mt, "Text%d.StyledText" % n)
     return txt if isinstance(txt, str) else None
 
@@ -3588,11 +3582,11 @@ def op_mt_rows_set(a):
         for k, v in (a.get("texts") or {}).items():
             n = int(k)
             inp = "Text%d.StyledText" % n
-            if get_in(mt, inp) is None:
-                continue
             drv = is_driven(mt, inp)
             if drv is not None and attrs(drv).get("TOOLS_RegID") in FOLLOWERS:
-                drv.SetInput("Text", str(v))
+                drv.SetInput("Text", str(v))        # never a look at the driven text first (deadlock)
+            elif get_in(mt, inp) is None:           # no such layer
+                continue
             else:
                 mt.SetInput(inp, str(v))
             done.append(n)

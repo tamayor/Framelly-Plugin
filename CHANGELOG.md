@@ -24,6 +24,8 @@ Notable changes to Framelly. The plugin's version is in `package.json` and `mani
 - **Timing poll** (`clip_text_sig` in `src/python/fusion_bridge.py`): for presets whose text a follower drives (Pop Up,
   Word Cascade, ...) the follower's own text is read, never the driven Text+ (a script read of it can deadlock Resolve).
 - **Clip scan** (`describe` in `src/python/fusion_bridge.py`): the same for the Text+, MultiText and template texts it lists.
+- **MultiText row texts** (`op_mt_rows_set`, `row_text`, `segment_text_empty`): the same when a clip's Upper / Emphasize /
+  Lower texts are read or changed.
 
 ## Unreleased: B-roll renderer starts early, Chrome 157 back
 
