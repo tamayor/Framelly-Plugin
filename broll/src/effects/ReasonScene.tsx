@@ -510,7 +510,9 @@ export const ReasonScene: React.FC<P> = (p) => {
             {/* backdrop: a riso paper sheet (before-2028/tools/riso_backdrop.py) instead of the dark collage backdrop */}
             {String(pp.backdrop || '') ? <Img src={String(pp.backdrop)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : <Background b={b} H={H} />}
             {/* illo: a riso illustration acting out the topic on the backdrop, so a thought with only a card / title is never an empty sheet */}
-            {(() => { let it: IlloItem[] = []; try { it = Array.isArray(pp.illo) ? pp.illo : JSON.parse(String(pp.illo || '[]')); } catch { it = []; } return it.length ? <RisoIllo items={it} f={f} /> : null; })()}
+            {(() => { let it: IlloItem[] = []; try { it = Array.isArray(pp.illo) ? pp.illo : JSON.parse(String(pp.illo || '[]')); } catch { it = []; }
+                it = it.map((x) => (x.img && /^cutImage\d+$/.test(x.img) ? { ...x, img: String(pp[x.img] || '') } : x));   // an illo item's picture by prop name (vote board faces)
+                return it.length ? <RisoIllo items={it} f={f} /> : null; })()}
             {hasHead && (
                 <div style={{ position: 'absolute', left: 0, right: 0, top: 170, display: 'flex', flexDirection: 'column', alignItems: 'center', transform: `scale(${1.1 - 0.1 * headK})` }}>
                     {Number(p.number) > 0 && (

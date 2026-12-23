@@ -18,6 +18,7 @@ import { parkeScene } from './RisoParke';
 import { karinderyaScene } from './RisoKarinderya';
 import { healthCardScene } from './RisoHealthCard';
 import { timbaScene } from './RisoTimba';
+import { voteBoardScene } from './RisoVoteBoard';
 import { lupaScene } from './RisoLupa';
 import { taxScene } from './RisoTax';
 
@@ -27,7 +28,7 @@ const ez = (x: number) => 1 - Math.pow(1 - cl(x), 3);
 const two = (f: number) => Math.floor(f / 2) * 2;
 const rnd = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
-export type IlloItem = { kind: string; x: number; y: number; s?: number; at?: number; w?: number; h?: number; n?: number; color?: string; flip?: boolean; text?: string; out?: number; steps?: number[] };
+export type IlloItem = { kind: string; x: number; y: number; s?: number; at?: number; w?: number; h?: number; n?: number; color?: string; flip?: boolean; text?: string; out?: number; steps?: number[]; img?: string };
 
 // one silhouette with a long flat shadow falling to the lower right
 const Person: React.FC<{ x: number; y: number; s: number; i: number; f: number; shadow?: string }> = ({ x, y, s, i, f, shadow = MATCHA }) => {
@@ -775,6 +776,8 @@ export const RisoIllo: React.FC<{ items: IlloItem[]; f: number }> = ({ items, f 
             if (ca !== undefined) return ca;
             const hc = healthCardScene(it as KitItem, f, i);   // special: health card vs guarantee letter (RisoHealthCard.tsx)
             if (hc !== undefined) return hc;
+            const vb = voteBoardScene(it as any, f, i);   // special: the senators' vote board (RisoVoteBoard.tsx)
+            if (vb !== undefined) return vb;
             const tb = timbaScene(it as KitItem, f, i);   // special: the rain tank + timba (RisoTimba.tsx)
             if (tb !== undefined) return tb;
             const lp = lupaScene(it as KitItem, f, i);   // special: the ancestral land + bakod (RisoLupa.tsx)
