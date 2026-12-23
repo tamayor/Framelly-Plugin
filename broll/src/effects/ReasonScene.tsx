@@ -5,7 +5,7 @@
 // Hand-made motion: things hard-cut in at 110 % and settle; with the common `hand` prop the whole clip moves on twos
 // and every line boils.
 import React from 'react';
-import { AbsoluteFill, Img, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Img, OffthreadVideo, Sequence, useCurrentFrame } from 'remotion';
 import { Common, FONT, clamp, ease } from '../lib/common';
 import { Background, FilmBorder } from '../collage/cards';
 import { brandOf } from '../collage/brand';
@@ -477,6 +477,11 @@ export const ReasonScene: React.FC<P> = (p) => {
     const grid = pp.grid === true || String(pp.grid) === 'true';
     // photoCredits (Ep. 17): one source name per photo, '|' between; blank = no credit. Drawn small at the photo's lower left.
     const credits = String(pp.photoCredits || '').split('|').map((x) => x.trim());
+    // photoVideos (2026-12-18, Sara Duterte special: FB news clips in the panel): {"<photo number>": {file, trim?}} plays that
+    // slot as a muted video from the slot's own photoAts frame (trim = source frames skipped, at the composition fps). The
+    // video files come from props._assets (render.mjs links the folder into the bundle); photoN stays a poster frame.
+    const vids = ((): Record<string, { file: string; trim?: number }> => { try { const v = pp.photoVideos; return v && typeof v === 'object' ? v : JSON.parse(String(v || '{}')); } catch { return {}; } })();
+    const vidSrc = (i: number) => { const v = vids[String(i + 1)]; return v && pp._assets?.url ? `/${pp._assets.url}/${encodeURIComponent(v.file)}` : ''; };
     const blockCol = ({ straw: STRAW, matcha: MATCHA, ink: INK } as Record<string, string>)[String(pp.block || 'straw')] || STRAW;
     type Cutout = { img: string; src?: string; at: number; x: number; y: number; w?: number; rot?: number; label?: string; still?: boolean; pop?: boolean;
         fx?: number; fy?: number; fly?: number; spin?: number; outAt?: number; ox?: number; oy?: number; outFrames?: number };
@@ -565,7 +570,9 @@ export const ReasonScene: React.FC<P> = (p) => {
                     const mv = moveAt(moves, f);
                     return (
                         <div key={i} style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: poster ? '#fbfaf6' : '#111' }}>
-                            <Img src={src} style={{ width: '100%', height: '100%', objectFit: (fits[i] || 'cover') as any, objectPosition: poss[i] || 'center', transform: `scale(${sc * mv.s})`, transformOrigin: `${mv.x}% ${mv.y}%` }} />
+                            {vidSrc(i)
+                                ? <Sequence from={a} layout="none"><OffthreadVideo src={vidSrc(i)} muted trimBefore={Math.max(0, Math.round(Number(vids[String(i + 1)].trim) || 0))} style={{ width: '100%', height: '100%', objectFit: (fits[i] || 'cover') as any, objectPosition: poss[i] || 'center', transform: `scale(${sc * mv.s})`, transformOrigin: `${mv.x}% ${mv.y}%` }} /></Sequence>
+                                : <Img src={src} style={{ width: '100%', height: '100%', objectFit: (fits[i] || 'cover') as any, objectPosition: poss[i] || 'center', transform: `scale(${sc * mv.s})`, transformOrigin: `${mv.x}% ${mv.y}%` }} />}
                             {credits[i] && <div style={{ position: 'absolute', left: 14, bottom: 14, background: 'rgba(239,228,204,.85)', color: INK, fontFamily: FONT.arial, fontWeight: 700, fontSize: 24, letterSpacing: 1, padding: '3px 12px', whiteSpace: 'nowrap', lineHeight: 1.1 }}>{credits[i]}</div>}
                         </div>
                     );
