@@ -19,6 +19,7 @@ import { karinderyaScene } from './RisoKarinderya';
 import { healthCardScene } from './RisoHealthCard';
 import { timbaScene } from './RisoTimba';
 import { lupaScene } from './RisoLupa';
+import { taxScene } from './RisoTax';
 
 const INK = '#151515', PAPER = '#efe4cc', MATCHA = '#3f7f45', STRAW = '#c7385a';
 const cl = (x: number) => Math.max(0, Math.min(1, x));
@@ -778,6 +779,8 @@ export const RisoIllo: React.FC<{ items: IlloItem[]; f: number }> = ({ items, f 
             if (tb !== undefined) return tb;
             const lp = lupaScene(it as KitItem, f, i);   // special: the ancestral land + bakod (RisoLupa.tsx)
             if (lp !== undefined) return lp;
+            const tx = taxScene(it as KitItem, f, i);   // Ep. 29.1 the tax receipt (RisoTax.tsx)
+            if (tx !== undefined) return tx;
             const jp = jeepScene(it as KitItem, f, i);   // Ep. 24 the modern jeepney (RisoJeep.tsx)
             if (jp !== undefined) return jp;
             const pk = parkeScene(it as KitItem, f, i);   // Ep. 27 the hot street: shade tree vs mall (RisoParke.tsx)
