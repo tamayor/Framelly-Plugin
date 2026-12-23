@@ -364,5 +364,30 @@ class TextSignature(unittest.TestCase):
             self.assertIn("StyledText", tpl.reads)
 
 
+class ScanText(unittest.TestCase):
+    """The clip scan (describe) reports a follower-fed text from the follower, never from the driven input."""
+    Tool = TextSignature.Tool
+
+    def test_text_plus(self):
+        fol = self.Tool("Follower1", "StyledTextFollower", {}, {"Text": "from follower"})
+        fed = self.Tool("Template", "TextPlus", {"StyledText": _Inp(src=fol)}, {"StyledText": "driven", "Size": 0.1})
+        plain = self.Tool("Title", "TextPlus", {}, {"StyledText": "plain"})
+        fb.req_cache_clear()
+        node = fb.describe(fed)[0]
+        self.assertEqual((node["id"], node["text"], node["size"]), ("Template", "from follower", 0.1))
+        self.assertNotIn("StyledText", fed.reads)
+        self.assertEqual(fb.describe(plain)[0]["text"], "plain")
+
+    def test_multitext_with_and_without_a_text_order(self):
+        for order in ({1.0: 1, 2.0: 2}, None):
+            fol = self.Tool("Follower1", "StyledTextFollower", {}, {"Text": "from follower"})
+            mt = self.Tool("Template", "MultiText", {"Text1.StyledText": _Inp(src=fol)},
+                           {"TextOrder": order, "Text1.StyledText": "driven", "Text2.StyledText": "plain", "TextName2": "Lower"})
+            fb.req_cache_clear()
+            self.assertEqual([(n["layer"], n["layerName"], n["text"]) for n in fb.describe(mt)],
+                             [(1, "Text 1", "from follower"), (2, "Lower", "plain")])
+            self.assertNotIn("Text1.StyledText", mt.reads)
+
+
 if __name__ == "__main__":
     unittest.main()

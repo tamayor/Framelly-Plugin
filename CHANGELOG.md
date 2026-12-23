@@ -23,6 +23,7 @@ Notable changes to Framelly. The plugin's version is in `package.json` and `mani
 - **Prompt tab, Text mode**: changing Placement a second time no longer drops text typed since the first change.
 - **Timing poll** (`clip_text_sig` in `src/python/fusion_bridge.py`): for presets whose text a follower drives (Pop Up,
   Word Cascade, ...) the follower's own text is read, never the driven Text+ (a script read of it can deadlock Resolve).
+- **Clip scan** (`describe` in `src/python/fusion_bridge.py`): the same for the Text+, MultiText and template texts it lists.
 
 ## Unreleased: B-roll renderer starts early, Chrome 157 back
 

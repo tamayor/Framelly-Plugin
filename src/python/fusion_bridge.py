@@ -741,6 +741,15 @@ def expr_inputs(tool):
     return out
 
 
+def shown_text(tool, input_id):
+    """A text input's value, for reading only. When a follower drives it (Pop Up, Word Cascade, Group Slide...), the
+    follower's own Text is read instead: a script GetInput of the driven text can deadlock Resolve."""
+    drv = is_driven(tool, input_id)
+    if drv is not None and attrs(drv).get("TOOLS_RegID") in FOLLOWERS:
+        return get_in(drv, "Text")
+    return get_in(tool, input_id)
+
+
 def describe(tool, light=False):
     """light: only what each node is (id / kind / tool / label), no text, position or size reads. The scan at the
     end of set_boxes only counts the nodes for the panel's status line, and read 3 inputs per node (16 layers
@@ -753,7 +762,7 @@ def describe(tool, light=False):
             return []
         if light:
             return [{"id": name, "kind": "textplus", "tool": name, "input": "StyledText", "centerInput": "Center", "label": "Text+ · %s" % name}]
-        txt = get_in(tool, "StyledText")
+        txt = shown_text(tool, "StyledText")
         return [{"id": name, "kind": "textplus", "tool": name, "input": "StyledText", "centerInput": "Center",
                  "label": "Text+ · %s" % name, "text": txt if isinstance(txt, str) else "",
                  "pt": as_pt(get_in(tool, "Center")), "size": get_in(tool, "Size")}]
@@ -768,13 +777,13 @@ def describe(tool, light=False):
         except Exception:
             layers = []
         if not layers:
-            layers = [n for n in range(1, 17) if isinstance(get_in(tool, "Text%d.StyledText" % n), str)]
+            layers = [n for n in range(1, 17) if isinstance(shown_text(tool, "Text%d.StyledText" % n), str)]
         for n in layers:
             if light:
                 out.append({"id": "%s/Text%d" % (name, n), "kind": "multitext", "tool": name, "input": "Text%d.StyledText" % n,
                             "centerInput": "Text%d.Center" % n, "label": "MultiText · Text %d" % n, "layer": n})
                 continue
-            txt = get_in(tool, "Text%d.StyledText" % n)
+            txt = shown_text(tool, "Text%d.StyledText" % n)
             nm = get_in(tool, "TextName%d" % n)
             nm = nm if isinstance(nm, str) and nm else "Text %d" % n
             out.append({"id": "%s/Text%d" % (name, n), "kind": "multitext", "tool": name,
@@ -793,7 +802,7 @@ def describe(tool, light=False):
                         out.append({"id": "%s/%s" % (name, iid), "kind": "template", "tool": name, "input": iid,
                                     "label": "Template · %s" % (ia.get("INPS_Name") or name)})
                         continue
-                    txt = get_in(tool, iid)
+                    txt = shown_text(tool, iid)
                     out.append({"id": "%s/%s" % (name, iid), "kind": "template", "tool": name, "input": iid,
                                 "label": "Template · %s" % (ia.get("INPS_Name") or name),
                                 "text": txt if isinstance(txt, str) else ""})
@@ -2098,11 +2107,7 @@ def clip_text_sig(comp, tool):
     """A short hash of the text a word-timed clip types or pops: the Template's StyledText and the Text of its
     FollowerN / PopN tools (the same inputs op_word_fit_info reads; never a follower-driven Text+)."""
     parts = []
-    # Pop Up, Word Cascade and the like: a follower drives the Template's text. Its own Text input is read instead (a
-    # GetInput of the driven text can deadlock Resolve, and the panel asks for this again and again).
-    drv = is_driven(tool, "StyledText")
-    fed = drv is not None and attrs(drv).get("TOOLS_RegID") in FOLLOWERS
-    txt = get_in(drv, "Text") if fed else get_in(tool, "StyledText")
+    txt = shown_text(tool, "StyledText")
     if isinstance(txt, str):
         parts.append(txt)
     for t in tool_list(comp):
